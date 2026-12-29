@@ -25,6 +25,8 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from ad_brain import (  # noqa: E402
+    DEFAULT_STYLES,
+    KASUGA_RETRO_STYLES,
     is_script_duplicate,
     load_ad_brain,
     pick_winning_angle,
@@ -926,7 +928,9 @@ def render_video_remotion(
             shutil.copy2(src_c, public_dir / sfx_cta_name)
 
     copy_cfg = KINETIC_COPY.get(product_key, KINETIC_COPY["anime"])
-    chosen_style = layout_style or random.choice(("native_raw", "fast_montage", "story_hook", "split_showcase", "meme_interrupt"))
+    chosen_style = layout_style or random.choice(
+        KASUGA_RETRO_STYLES if product_key != "anime" else DEFAULT_STYLES
+    )
     props = {
         "productClips": staged_clips,
         "reactionClips": staged_reactions,
@@ -1012,7 +1016,8 @@ def main() -> int:
     for pkey in keys:
         pcfg = products[pkey]
         angle = pick_winning_angle(ad_brain)
-        layout_style = pick_winning_style(ad_brain)
+        style_candidates = KASUGA_RETRO_STYLES if pkey != "anime" else DEFAULT_STYLES
+        layout_style = pick_winning_style(ad_brain, candidates=style_candidates)
         voice = args.voice.strip() or random.choice(VOICES)
         script, script_src = generate_ad_script(
             pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends, brain=ad_brain,

@@ -16,6 +16,7 @@ DEFAULT_STYLES = (
     "split_showcase",
     "meme_interrupt",
 )
+KASUGA_RETRO_STYLES = DEFAULT_STYLES + ("ps1_retro", "ps1_retro")
 
 
 def load_ad_brain(path: Path = BRAIN_PATH) -> dict[str, Any]:

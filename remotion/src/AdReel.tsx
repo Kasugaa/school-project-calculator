@@ -21,7 +21,7 @@ export interface WordTiming {
 export interface AdReelProps {
   productClips: string[];
   reactionClips: string[];
-  layoutStyle?: "vector_burst" | "native_raw" | "fast_montage" | "story_hook" | "split_showcase" | "meme_interrupt";
+  layoutStyle?: "vector_burst" | "native_raw" | "fast_montage" | "story_hook" | "split_showcase" | "meme_interrupt" | "ps1_retro";
   svgType?: "crash" | "ghosted" | "clock";
   captions: WordTiming[];
   hookLine?: string;
@@ -522,6 +522,69 @@ export const AdReel: React.FC<AdReelProps> = ({
           <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.32)" }}>
             <div style={{ fontSize: 80, fontWeight: 900, color: pal.accent, textAlign: "center", textShadow: `4px 4px 0 ${pal.secondary}, 0 6px 24px rgba(0,0,0,0.98)` }}>
               COMMENT &ldquo;{ctaKeyword.toUpperCase()}&rdquo;
+            </div>
+          </AbsoluteFill>
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  // Style D: ps1_retro (authentic PSX / CRT scanline + NTSC camcorder HUD for kasuga.itch.io)
+  if (layoutStyle === "ps1_retro") {
+    const cutFrames = Math.max(24, Math.round(fps * 1.15));
+    const count = Math.max(1, Math.ceil(durationInFrames / cutFrames));
+    const ctaStart = Math.max(fps * 3, durationInFrames - Math.round(fps * 2.6));
+    const revealFrame = Math.min(ctaStart - 15, Math.round(fps * 1.8));
+    const blinkOn = Math.floor(frame / 15) % 2 === 0;
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#050507", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
+        {musicFile ? <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.16 : 0.82} loop /> : null}
+        {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
+        {sfxHook ? <Sequence from={0} durationInFrames={Math.min(60, durationInFrames)}><Audio src={staticFile(sfxHook)} volume={0.50} /></Sequence> : null}
+        {sfxReveal && revealFrame > 0 ? <Sequence from={revealFrame} durationInFrames={Math.min(60, durationInFrames - revealFrame)}><Audio src={staticFile(sfxReveal)} volume={0.48} /></Sequence> : null}
+        {sfxCta ? <Sequence from={ctaStart} durationInFrames={Math.min(60, durationInFrames - ctaStart)}><Audio src={staticFile(sfxCta)} volume={0.52} /></Sequence> : null}
+
+        <AbsoluteFill style={{ filter: "contrast(1.08) saturate(1.12)" }}>
+          {Array.from({ length: count }).map((_, idx) => {
+            const from = idx * cutFrames;
+            const dur = Math.min(cutFrames, durationInFrames - from);
+            if (dur <= 0 || pClips.length === 0) return null;
+            return (
+              <Sequence key={idx} from={from} durationInFrames={dur}>
+                <ChaoticClipScene srcName={pClips[idx % pClips.length]} whipDir={0} clearProduct />
+              </Sequence>
+            );
+          })}
+        </AbsoluteFill>
+
+        {/* Subtle CRT scanlines + vignette */}
+        <AbsoluteFill
+          style={{
+            pointerEvents: "none",
+            backgroundImage: "repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 3px, rgba(0,0,0,0.22) 4px)",
+          }}
+        />
+        <AbsoluteFill
+          style={{
+            pointerEvents: "none",
+            background: "radial-gradient(circle, rgba(0,0,0,0) 58%, rgba(0,0,0,0.62) 100%)",
+          }}
+        />
+
+        {/* Retro NTSC / PSX camcorder HUD */}
+        <AbsoluteFill style={{ paddingTop: 155, paddingLeft: 75, paddingRight: 135, pointerEvents: "none" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "monospace", fontSize: 28, fontWeight: 800, color: "#9EF01A", textShadow: "0 2px 8px rgba(0,0,0,0.95)" }}>
+            <span>{blinkOn ? "● PLAY" : "  PLAY"}</span>
+            <span>PSX // NTSC</span>
+          </div>
+        </AbsoluteFill>
+
+        <WordSyncedCaptions captions={captions} accent="#FFE66D" secondary="#000000" stopAtSec={ctaStart / fps} />
+
+        <Sequence from={ctaStart} durationInFrames={durationInFrames - ctaStart}>
+          <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.36)" }}>
+            <div style={{ fontFamily: "monospace", fontSize: 70, fontWeight: 900, color: "#FFE66D", textAlign: "center", textShadow: "0 6px 24px rgba(0,0,0,0.98)" }}>
+              &gt; COMMENT &ldquo;{ctaKeyword.toUpperCase()}&rdquo;
             </div>
           </AbsoluteFill>
         </Sequence>
