@@ -9,20 +9,30 @@ from typing import Any
 
 BRAIN_PATH = Path(__file__).resolve().parent / "ad_brain.json"
 DEFAULT_ANGLES = ("crash", "ghosted", "clock")
+DEFAULT_STYLES = ("vector_burst", "native_raw", "fast_montage", "story_hook")
 
 
 def load_ad_brain(path: Path = BRAIN_PATH) -> dict[str, Any]:
     if not path.exists():
-        return {"angle_scores": {a: 1.0 for a in DEFAULT_ANGLES}, "ads": []}
+        return {
+            "angle_scores": {a: 1.0 for a in DEFAULT_ANGLES},
+            "style_scores": {s: 1.0 for s in DEFAULT_STYLES},
+            "ads": [],
+        }
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, dict):
             data.setdefault("angle_scores", {a: 1.0 for a in DEFAULT_ANGLES})
+            data.setdefault("style_scores", {s: 1.0 for s in DEFAULT_STYLES})
             data.setdefault("ads", [])
             return data
     except (OSError, json.JSONDecodeError):
         pass
-    return {"angle_scores": {a: 1.0 for a in DEFAULT_ANGLES}, "ads": []}
+    return {
+        "angle_scores": {a: 1.0 for a in DEFAULT_ANGLES},
+        "style_scores": {s: 1.0 for s in DEFAULT_STYLES},
+        "ads": [],
+    }
 
 
 def save_ad_brain(data: dict[str, Any], path: Path = BRAIN_PATH) -> None:
@@ -68,6 +78,19 @@ def pick_winning_angle(
     return max(candidates, key=lambda a: float(scores.get(a, 1.0)))
 
 
+def pick_winning_style(
+    brain: dict[str, Any],
+    candidates: tuple[str, ...] = DEFAULT_STYLES,
+    rng: random.Random | None = None,
+) -> str:
+    """Exploit top-converting visual editing style 80% of the time, explore 20%."""
+    r = rng or random.Random()
+    scores = dict(brain.get("style_scores") or {})
+    if r.random() < 0.20 or not scores:
+        return r.choice(candidates)
+    return max(candidates, key=lambda s: float(scores.get(s, 1.0)))
+
+
 def record_ad_outcome(
     brain: dict[str, Any],
     angle: str,
@@ -77,19 +100,27 @@ def record_ad_outcome(
     saves: int,
     link_clicks: int = 0,
     sales: int = 0,
+    style: str = "",
 ) -> float:
-    """Update creative angle score using real conversion/intent metrics."""
+    """Update creative angle and visual style scores using real conversion/intent metrics."""
     perf = score_ad_performance(plays, comments, shares, saves, link_clicks, sales)
+    delta = 0.35 if perf > 2.0 else (-0.25 if perf <= 0.0 else 0.05)
+
     scores = dict(brain.get("angle_scores") or {})
     cur = float(scores.get(angle, 1.0))
-    delta = 0.35 if perf > 2.0 else (-0.25 if perf <= 0.0 else 0.05)
     scores[angle] = round(max(0.2, min(10.0, cur + delta)), 3)
     brain["angle_scores"] = scores
+
+    if style:
+        style_scores = dict(brain.get("style_scores") or {})
+        cur_s = float(style_scores.get(style, 1.0))
+        style_scores[style] = round(max(0.2, min(10.0, cur_s + delta)), 3)
+        brain["style_scores"] = style_scores
     return perf
 
 
 def ingest_sales_records(brain: dict[str, Any], records: list[dict[str, Any]]) -> int:
-    """Ingest attributed link_clicks and purchases per creative angle (from itch.io/UTM export)."""
+    """Ingest attributed link_clicks and purchases per creative angle/style (from itch.io/UTM export)."""
     updated = 0
     for row in records:
         angle = str(row.get("angle") or "").strip()
@@ -104,6 +135,7 @@ def ingest_sales_records(brain: dict[str, Any], records: list[dict[str, Any]]) -
             saves=int(row.get("saves") or 0),
             link_clicks=int(row.get("link_clicks") or 0),
             sales=int(row.get("sales") or 0),
+            style=str(row.get("style") or "").strip(),
         )
         updated += 1
     return updated

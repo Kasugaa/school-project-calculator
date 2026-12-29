@@ -5,14 +5,16 @@ import { AdReel, AdReelProps } from "./AdReel";
 const defaultProps: AdReelProps = {
   productClips: [],
   reactionClips: [],
+  layoutStyle: "native_raw",
   svgType: "crash",
   captions: [],
+  hookLine: "150+ anime characters ready for Blender & Unity",
   ctaKeyword: "ANIME",
-  urgencyText: "SALE ENDS SOON",
+  urgencyText: "",
   logoFiles: [],
   musicFile: "",
   voiceFile: "",
-  durationSec: 14.0,
+  durationSec: 10.0,
   variantSeed: 0,
 };
 
@@ -27,7 +29,7 @@ export const RemotionRoot: React.FC = () => {
       height={1920}
       defaultProps={defaultProps}
       calculateMetadata={({ props }) => {
-        const dur = Math.max(9, Math.min(28, props.durationSec || 14.0));
+        const dur = Math.max(6, Math.min(28, props.durationSec || 10.0));
         return {
           durationInFrames: Math.round(dur * 30),
           fps: 30,

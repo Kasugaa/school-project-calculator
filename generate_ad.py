@@ -24,7 +24,7 @@ PRODUCTS_PATH = BASE_DIR / "products.json"
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from ad_brain import load_ad_brain, pick_winning_angle  # noqa: E402
+from ad_brain import load_ad_brain, pick_winning_angle, pick_winning_style  # noqa: E402
 
 VOICES = (
     "en-US-BrianMultilingualNeural",
@@ -43,27 +43,27 @@ ANGLES = (
 
 FALLBACK_SCRIPTS: dict[str, list[str]] = {
     "props": [
-        "Stop spending thirty hours modeling simple props from scratch. You get over one hundred seventy FBX props that work in any 3D software today. The sale ends soon. Comment PROPS to get the link.",
-        "Why waste a whole week making crates and street signs by hand? Grab over one hundred seventy FBX props ready for any 3D software right now. The sale ends soon. Comment PROPS for the link.",
+        "Stop spending thirty hours modeling simple props from scratch. Grab one hundred seventy plus FBX props for any 3D software. Comment PROPS to get the link.",
+        "Why waste a whole week making crates and street signs by hand? Drop one hundred seventy plus FBX props into your scene right now. Comment PROPS for the link.",
     ],
     "su3yaki": [
-        "Stop fighting thirty shader nodes just to get a real PS1 look. Drop any 3D model or animation into SU3YAKI and export in one click. The sale ends soon. Comment PS1 to get the link.",
+        "Stop fighting thirty shader nodes just to get a real PS1 look. Drop any 3D model or animation into SU3YAKI and export in one click. Comment PS1 to get the link.",
     ],
     "anime": [
-        "Stop spending weeks trying to rig one anime character from scratch. Grab over one hundred fifty game-ready, animation-ready 3D anime characters for Blender and Unity right now. The sale ends soon. Comment ANIME to get the link.",
-        "Why waste forty hours fixing broken weights on one model? Grab over one hundred fifty ready-to-animate 3D anime characters for Blender and Unity today. The sale ends soon. Comment ANIME for the link.",
+        "Client wants ten anime characters by Friday. Me dropping one hundred fifty plus ready-to-animate characters into Blender and Unity. Comment ANIME to get the link.",
+        "Stop spending weeks rigging one anime character from scratch. Grab one hundred fifty plus game-ready 3D anime characters for Blender and Unity. Comment ANIME for the link.",
     ],
     "buildings_45": [
-        "Stop wasting weeks building one street at a time. Drop forty five plus FBX buildings and apartments into any 3D software today. The sale ends soon. Comment 45 to get the link.",
+        "Stop wasting weeks building one street at a time. Drop forty five plus FBX buildings and apartments into any 3D software today. Comment 45 to get the link.",
     ],
     "buildings_50": [
-        "Why spend months modeling empty horror streets? Grab fifty plus abandoned FBX buildings that work in any 3D software right now. The sale ends soon. Comment 50 to get the link.",
+        "Why spend months modeling empty horror streets? Grab fifty plus abandoned FBX buildings that work in any 3D software right now. Comment 50 to get the link.",
     ],
     "interior": [
-        "Stop modeling every hallway and room by hand. Snap together Modular Interiors Volume Zero in any 3D software in minutes. The sale ends soon. Comment INTERIOR to get the link.",
+        "Stop modeling every hallway and room by hand. Snap together Modular Interiors Volume Zero in any 3D software in minutes. Comment INTERIOR to get the link.",
     ],
     "japanese": [
-        "Why spend days modeling Japanese rooftops by hand? Grab thirty plus Japanese FBX houses and apartments ready for any 3D software today. The sale ends soon. Comment JAPANESE to get the link.",
+        "Why spend days modeling Japanese rooftops by hand? Grab thirty plus Japanese FBX houses and apartments for any 3D software today. Comment JAPANESE to get the link.",
     ],
 }
 
@@ -79,20 +79,56 @@ def _strip_prices(text: str) -> str:
     return re.sub(r"\s{2,}", " ", cleaned).strip()
 
 
+IG_REEL_FALLBACK_TRENDS = [
+    "POV: Client asks for 10 scenes by Friday so you drop a full pack in 30 seconds",
+    "PS1 retro horror aesthetic vs modern photorealism on Instagram Reels",
+    "Indie dev speedrun: building an entire playable street in under 60 seconds",
+    "Blender viewport flex: raw wireframe to textured render on beat drop",
+    "Anime 3D character cel-shading & physics showcase without rigging pain",
+]
+
+
 def fetch_live_trends(max_items: int = 8) -> list[str]:
-    """Fetch current hot 3D/gamedev/anime topics from Reddit JSON feeds ($0, no auth)."""
-    topics: list[str] = []
-    for sub in ("blender", "Unity3D", "gamedev", "indiegaming"):
-        url = f"https://www.reddit.com/r/{sub}/hot.json?limit=5"
+    """Load proven Instagram Reels topics/hooks from Push Man brains + IG short-form fallbacks."""
+    scored: list[tuple[float, str]] = []
+    push_man_dir = BASE_DIR.parent / "Automatic Social Media Push Man"
+    brains_dir = push_man_dir / "brains"
+    if brains_dir.is_dir():
+        for bfile in sorted(brains_dir.glob("*.json")):
+            try:
+                data = json.loads(bfile.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            for post in data.get("posts") or []:
+                cap = str(post.get("caption") or "").strip().splitlines()[0] if post.get("caption") else ""
+                score = float(post.get("brain_score") or post.get("plays") or 0.0)
+                if cap and len(cap) >= 12:
+                    scored.append((score, cap[:90]))
+    qfile = push_man_dir / "upcoming_queue.json"
+    if qfile.is_file():
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "kasuga-trend-reader/1.0"})
-            data = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8", errors="ignore"))
-            for child in (data.get("data") or {}).get("children") or []:
-                title = str((child.get("data") or {}).get("title") or "").strip()
-                if title and len(title) >= 12:
-                    topics.append(title[:90])
-        except Exception:
-            continue
+            qdata = json.loads(qfile.read_text(encoding="utf-8"))
+            for row in qdata if isinstance(qdata, list) else (qdata.get("queue") or []):
+                topic = str(row.get("topic") or row.get("caption") or "").strip().splitlines()[0]
+                if topic and len(topic) >= 12:
+                    scored.append((5.0, topic[:90]))
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    scored.sort(key=lambda item: item[0], reverse=True)
+    seen: set[str] = set()
+    topics: list[str] = []
+    for _, text in scored:
+        key = text.lower()
+        if key not in seen:
+            seen.add(key)
+            topics.append(text)
+    for fallback in IG_REEL_FALLBACK_TRENDS:
+        if len(topics) >= max_items:
+            break
+        if fallback.lower() not in seen:
+            seen.add(fallback.lower())
+            topics.append(fallback)
     return topics[:max_items]
 
 
@@ -112,17 +148,17 @@ def generate_ad_script(
 
     if gemini_api_key:
         prompt = (
-            f"Write ONE punchy 14-to-17 second vertical video ad voiceover script (32-45 words max) "
+            f"Write ONE punchy 8-to-12 second vertical Instagram Reel voiceover script (18-32 words max) "
             f"for indie game devs and 3D animators.\n"
             f"Product: {name}\n"
             f"Compatibility: {formats}\n"
             f"Key facts: {highlights}\n"
             f"Hook angle: {angle}\n"
-            + (f"Current 3D/gamedev trends today (weave in if relevant):\n{trend_block}\n" if trend_block else "")
+            + (f"Current Instagram Reels trends today (ride the vibe if relevant):\n{trend_block}\n" if trend_block else "")
             + f"Rules:\n"
-            f"- Use SIMPLE, everyday words anyone can understand in one second (no complex vocabulary).\n"
-            f"- Follow a 4-part story: quick problem, dark-humor twist, simple product proof, and urgency.\n"
-            f"- Include a clear urgency line near the end like 'The sale ends soon.' (NO dollar prices).\n"
+            f"- Use SIMPLE, everyday IG Reels language (POV, relatable dev struggle, curiosity, or flex).\n"
+            f"- Sound like a real creator talking to a friend, NOT an ad or infomercial.\n"
+            f"- STRICT: NEVER mention 'sale', 'discount', 'limited time', or dollar prices.\n"
             f"- STRICT: NEVER mention 'AI', 'artificial intelligence', or compare the assets to AI.\n"
             f"- NEVER say 'we rigged' or imply we took someone else's models.\n"
             f"- Do NOT use em-dashes, emojis, or hashtags.\n"
@@ -777,6 +813,7 @@ def render_video_remotion(
     duration_sec: float = 14.0,
     reaction_paths: list[Path] | None = None,
     captions: list[dict[str, Any]] | None = None,
+    layout_style: str = "",
 ) -> Path:
     """Render 1080x1920 maximalist vector motion graphics ad Reel using Remotion."""
     remotion_dir = BASE_DIR / "remotion"
@@ -817,17 +854,20 @@ def render_video_remotion(
         shutil.copy2(voice_mp3, public_dir / voice_name)
 
     copy_cfg = KINETIC_COPY.get(product_key, KINETIC_COPY["anime"])
+    chosen_style = layout_style or random.choice(("vector_burst", "native_raw", "fast_montage", "story_hook"))
     props = {
         "productClips": staged_clips,
         "reactionClips": staged_reactions,
+        "layoutStyle": chosen_style,
         "svgType": copy_cfg.get("svgType", "crash"),
         "captions": captions or [],
+        "hookLine": copy_cfg.get("beat4Text", ""),
         "ctaKeyword": cta_keyword,
-        "urgencyText": "SALE ENDS SOON",
+        "urgencyText": "",
         "logoFiles": staged_logos,
         "musicFile": music_name,
         "voiceFile": voice_name,
-        "durationSec": duration_sec,
+        "durationSec": min(duration_sec, 9.0) if chosen_style == "fast_montage" else duration_sec,
         "variantSeed": random.randint(0, 999),
     }
     props_file = public_dir / "props.json"
@@ -896,9 +936,10 @@ def main() -> int:
     for pkey in keys:
         pcfg = products[pkey]
         angle = pick_winning_angle(ad_brain)
+        layout_style = pick_winning_style(ad_brain)
         voice = args.voice.strip() or random.choice(VOICES)
         script, script_src = generate_ad_script(pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends)
-        print(f"[ad_studio:{pkey}] angle={angle} voice={voice} src={script_src}\n  script: {script}")
+        print(f"[ad_studio:{pkey}] style={layout_style} angle={angle} voice={voice} src={script_src}\n  script: {script}")
 
         with tempfile.TemporaryDirectory() as work_dir:
             wdir = Path(work_dir)
@@ -935,9 +976,9 @@ def main() -> int:
                 }, indent=2), encoding="utf-8")
                 continue
 
-            if args.no_voice:
-                dur = 14.0
-                timings = estimate_word_timings(script, dur)
+            if args.no_voice or layout_style == "fast_montage":
+                dur = round(random.uniform(7.5, 9.0), 2) if layout_style == "fast_montage" else 12.0
+                timings = [] if layout_style == "fast_montage" else estimate_word_timings(script, dur)
                 voice_input = None
             else:
                 timings = []
@@ -974,7 +1015,7 @@ def main() -> int:
                 render_video_remotion(
                     clips, pkey, pcfg["cta_keyword"], out_mp4,
                     music_path=music_file, voice_mp3=voice_input, duration_sec=dur,
-                    reaction_paths=reaction_clips, captions=timings,
+                    reaction_paths=reaction_clips, captions=timings, layout_style=layout_style,
                 )
             else:
                 build_ass_subtitles(timings, script, dur, ass_path, cta_keyword=pcfg["cta_keyword"])
@@ -983,6 +1024,7 @@ def main() -> int:
                 "product": pkey,
                 "cta_keyword": pcfg["cta_keyword"],
                 "angle": angle,
+                "layout_style": layout_style,
                 "voice": voice,
                 "script_source": script_src,
                 "script": script,

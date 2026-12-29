@@ -21,8 +21,10 @@ export interface WordTiming {
 export interface AdReelProps {
   productClips: string[];
   reactionClips: string[];
+  layoutStyle?: "vector_burst" | "native_raw" | "fast_montage" | "story_hook";
   svgType?: "crash" | "ghosted" | "clock";
   captions: WordTiming[];
+  hookLine?: string;
   ctaKeyword: string;
   urgencyText?: string;
   logoFiles?: string[];
@@ -326,10 +328,12 @@ const WordSyncedCaptions: React.FC<{
 export const AdReel: React.FC<AdReelProps> = ({
   productClips,
   reactionClips,
+  layoutStyle = "vector_burst",
   svgType = "crash",
   captions,
+  hookLine = "",
   ctaKeyword,
-  urgencyText = "SALE ENDS SOON",
+  urgencyText = "",
   logoFiles = [],
   musicFile,
   voiceFile,
@@ -338,15 +342,93 @@ export const AdReel: React.FC<AdReelProps> = ({
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const pal = PALETTES[variantSeed % PALETTES.length];
+  const pClips = productClips.length > 0 ? productClips : reactionClips;
+  const rClips = reactionClips.length > 0 ? reactionClips : pClips;
 
+  // Style A: fast_montage (7-9s ultra-short rapid cuts, music-first, minimal IG-native text)
+  if (layoutStyle === "fast_montage") {
+    const cutFrames = Math.max(20, Math.round(fps * 0.85));
+    const count = Math.max(1, Math.ceil(durationInFrames / cutFrames));
+    const ctaStart = Math.max(fps * 3, durationInFrames - Math.round(fps * 2.4));
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#09090b", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
+        {musicFile ? <Audio src={staticFile(musicFile)} volume={0.85} loop /> : null}
+        {Array.from({ length: count }).map((_, idx) => {
+          const from = idx * cutFrames;
+          const dur = Math.min(cutFrames, durationInFrames - from);
+          if (dur <= 0 || pClips.length === 0) return null;
+          return (
+            <Sequence key={idx} from={from} durationInFrames={dur}>
+              <ChaoticClipScene srcName={pClips[idx % pClips.length]} whipDir={idx % 2 === 0 ? 1 : -1} clearProduct />
+            </Sequence>
+          );
+        })}
+        {hookLine ? (
+          <Sequence from={0} durationInFrames={ctaStart}>
+            <AbsoluteFill style={{ paddingTop: 210, paddingLeft: 70, paddingRight: 130, alignItems: "center" }}>
+              <div style={{ fontSize: 44, fontWeight: 900, color: "#fff", textAlign: "center", textShadow: "0 4px 16px rgba(0,0,0,0.98)" }}>
+                {hookLine}
+              </div>
+            </AbsoluteFill>
+          </Sequence>
+        ) : null}
+        <Sequence from={ctaStart} durationInFrames={durationInFrames - ctaStart}>
+          <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.28)" }}>
+            <div style={{ fontSize: 78, fontWeight: 900, color: "#FFD60A", textAlign: "center", textShadow: "0 6px 22px rgba(0,0,0,0.98)" }}>
+              Comment &ldquo;{ctaKeyword.toUpperCase()}&rdquo;
+            </div>
+          </AbsoluteFill>
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  // Style B: native_raw (organic IG Reel look — zero vector clutter, clean full-screen clips + word captions)
+  if (layoutStyle === "native_raw" || layoutStyle === "story_hook") {
+    const cutFrames = Math.max(28, Math.round(fps * 1.25));
+    const count = Math.max(1, Math.ceil(durationInFrames / cutFrames));
+    const ctaStart = Math.max(fps * 4, durationInFrames - Math.round(fps * 2.8));
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#09090b", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
+        {musicFile ? <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.16 : 0.80} loop /> : null}
+        {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
+        {Array.from({ length: count }).map((_, idx) => {
+          const from = idx * cutFrames;
+          const dur = Math.min(cutFrames, durationInFrames - from);
+          if (dur <= 0 || pClips.length === 0) return null;
+          return (
+            <Sequence key={idx} from={from} durationInFrames={dur}>
+              <ChaoticClipScene srcName={pClips[idx % pClips.length]} whipDir={0} clearProduct />
+            </Sequence>
+          );
+        })}
+        {layoutStyle === "story_hook" && hookLine ? (
+          <Sequence from={0} durationInFrames={ctaStart}>
+            <AbsoluteFill style={{ paddingTop: 190, paddingLeft: 75, paddingRight: 135, alignItems: "center" }}>
+              <div style={{ fontSize: 40, fontWeight: 800, color: "#fff", textAlign: "center", textShadow: "0 4px 16px rgba(0,0,0,0.98)" }}>
+                {hookLine}
+              </div>
+            </AbsoluteFill>
+          </Sequence>
+        ) : null}
+        <WordSyncedCaptions captions={captions} accent="#FFD60A" secondary="#000000" stopAtSec={ctaStart / fps} />
+        <Sequence from={ctaStart} durationInFrames={durationInFrames - ctaStart}>
+          <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.28)" }}>
+            <div style={{ fontSize: 76, fontWeight: 900, color: "#FFFFFF", textAlign: "center", textShadow: "0 6px 24px rgba(0,0,0,0.98)" }}>
+              Comment <span style={{ color: "#FFD60A" }}>&ldquo;{ctaKeyword.toUpperCase()}&rdquo;</span>
+            </div>
+          </AbsoluteFill>
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  // Style C: vector_burst (maximalist high-energy vector motion graphics)
   const t1 = Math.round(fps * 1.5);
   const t2 = Math.round(fps * 4.0);
   const t3 = Math.round(fps * 6.0);
   const t4 = Math.max(t3 + fps * 2, durationInFrames - Math.round(fps * 3.4));
   const stopCaptionSec = t4 / fps;
-
-  const pClips = productClips.length > 0 ? productClips : reactionClips;
-  const rClips = reactionClips.length > 0 ? reactionClips : pClips;
 
   const ctaPop = spring({ frame: Math.max(0, frame - t4), fps, config: { damping: 11, stiffness: 220 } });
   const arrowBounce = Math.sin(frame * 0.25) * 14;
