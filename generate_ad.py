@@ -52,27 +52,27 @@ ANGLES = (
 
 FALLBACK_SCRIPTS: dict[str, list[str]] = {
     "props": [
-        "Stop spending thirty hours modeling simple props from scratch. Grab one hundred seventy plus FBX props for any 3D software. Comment PROPS to get the link.",
-        "Why waste a whole week making crates and street signs by hand? Drop one hundred seventy plus FBX props into your scene right now. Comment PROPS for the link.",
+        "You finally sit down to test your level, and spend three nights modeling crates and street signs instead of gameplay. Drop one hundred seventy plus FBX props into any 3D app in minutes. Comment PROPS to get the link.",
+        "Every indie horror map dies in the blockout phase when the streets look empty. Fill the whole scene with one hundred seventy plus ready FBX props tonight. Comment PROPS for the link.",
     ],
     "su3yaki": [
-        "Stop fighting thirty shader nodes just to get a real PS1 look. Drop any 3D model or animation into SU3YAKI and export in one click. Comment PS1 to get the link.",
+        "You spend hours wiring thirty shader nodes and your scene still looks like a bad filter instead of a real PS1 game. Drop any 3D model into SU3YAKI and export real retro renders in one click. Comment PS1 to get the link.",
     ],
     "anime": [
-        "Client wants ten anime characters by Friday. Me dropping one hundred fifty plus ready-to-animate characters into Blender and Unity. Comment ANIME to get the link.",
-        "Stop spending weeks rigging one anime character from scratch. Grab one hundred fifty plus game-ready 3D anime characters for Blender and Unity. Comment ANIME for the link.",
+        "You want to prototype an anime combat game this weekend, not spend three weeks fixing broken weights on one character. Drop one hundred fifty plus ready-to-animate characters into Blender or Unity right away. Comment ANIME to get the link.",
+        "Nothing kills momentum faster than rigging one character for forty hours before writing a single line of code. Grab one hundred fifty plus game-ready 3D anime characters for Blender and Unity. Comment ANIME for the link.",
     ],
     "buildings_45": [
-        "Stop wasting weeks building one street at a time. Drop forty five plus FBX buildings and apartments into any 3D software today. Comment 45 to get the link.",
+        "Building one city block from scratch eats an entire month before the player even walks down the street. Drop forty five plus FBX buildings into any 3D software today. Comment 45 to get the link.",
     ],
     "buildings_50": [
-        "Why spend months modeling empty horror streets? Grab fifty plus abandoned FBX buildings that work in any 3D software right now. Comment 50 to get the link.",
+        "Your horror game needs a whole abandoned town, not two gray boxes in an empty map. Drop fifty plus abandoned FBX buildings into any 3D software right now. Comment 50 to get the link.",
     ],
     "interior": [
-        "Stop modeling every hallway and room by hand. Snap together Modular Interiors Volume Zero in any 3D software in minutes. Comment INTERIOR to get the link.",
+        "Modeling every hallway, door, and room by hand stalls your whole game before the first playtest. Snap together Modular Interiors Volume Zero in any 3D software in minutes. Comment INTERIOR to get the link.",
     ],
     "japanese": [
-        "Why spend days modeling Japanese rooftops by hand? Grab thirty plus Japanese FBX houses and apartments for any 3D software today. Comment JAPANESE to get the link.",
+        "One detailed Japanese street shouldn't cost you three weeks of modeling rooftops by hand. Drop thirty plus Japanese FBX houses and apartments into any 3D software today. Comment JAPANESE to get the link.",
     ],
 }
 
@@ -89,12 +89,11 @@ def _strip_prices(text: str) -> str:
 
 
 IG_REEL_FALLBACK_TRENDS = [
-    "These aren't the usual 3D packs — watch until the end",
-    "Top 3 ways indie devs save 40 hours in Blender",
-    "POV: Client asks for 10 scenes by Friday so you drop a full pack in 30 seconds",
-    "Audio + cuts decide whether someone scrolls or stays",
-    "PS1 retro horror aesthetic vs modern photorealism on Instagram Reels",
-    "Blender viewport flex: raw wireframe to textured render on beat drop",
+    "Opening Blender at 2 AM to test a game idea and getting stuck modeling background props for 3 days",
+    "Why empty horror streets kill player immersion in the first 5 seconds",
+    "Shipping a playable vertical slice in one weekend instead of modeling every room from scratch",
+    "PS1 retro horror look without spending hours fighting shader nodes",
+    "Skipping 40 hours of character rigging so you can actually build gameplay",
 ]
 
 
@@ -152,13 +151,11 @@ def _build_unique_fallback_script(
     formats = product_cfg["formats"]
     highlights = list(product_cfg.get("highlights") or [product_cfg["name"]])
     hooks = [
-        "Client asked for this by tomorrow morning.",
-        "Still building every asset from zero at 2 AM?",
-        "Stop losing half your week on repetitive modeling.",
-        "Here is how indie devs ship scenes twice as fast.",
-        "Nobody tells beginners you can skip forty hours of setup.",
-        "Watch how fast a blank scene turns playable.",
-        "Stop fighting broken geometry when you should be shipping.",
+        "You sit down to build gameplay and end up modeling background filler for three nights.",
+        "Nothing kills a weekend game prototype faster than staring at an empty gray blockout.",
+        "Every dev knows the pain of spending forty hours on assets before testing one mechanic.",
+        "Your scene feels dead when every street and room is still a placeholder cube.",
+        "Stop losing your whole week to repetitive modeling when you should be shipping.",
     ]
     ctas = [
         f"Comment {cta_kw} to get the link.",
@@ -201,17 +198,17 @@ def generate_ad_script(
 
     if gemini_api_key:
         prompt = (
-            f"Write ONE punchy 8-to-12 second vertical Instagram Reel voiceover script (18-32 words max) "
-            f"for indie game devs and 3D animators.\n"
+            f"Write ONE tight 10-to-12 second vertical Instagram Reel story script (22-34 words max) "
+            f"that smoothly turns an indie game dev's frustration into wanting this asset pack.\n"
             f"Product: {name}\n"
             f"Compatibility: {formats}\n"
             f"Key facts: {highlights}\n"
-            f"Hook angle: {angle}\n"
-            + (f"Current Instagram Reels trends today (ride the vibe if relevant):\n{trend_block}\n" if trend_block else "")
+            f"Story angle: {angle}\n"
+            + (f"Relatable gamedev story themes:\n{trend_block}\n" if trend_block else "")
             + (f"STRICT DO NOT REPEAT — never reuse or paraphrase these recent scripts:\n{avoid_block}\n" if avoid_block else "")
             + f"Rules:\n"
-            f"- Use SIMPLE, everyday IG Reels language (POV, relatable dev struggle, curiosity, or flex).\n"
-            f"- Sound like a real creator talking to a friend, NOT an ad or infomercial.\n"
+            f"- Tell a 3-beat micro-story: (1) relatable dev moment, (2) sharp turn/realization that pairs with a reaction GIF, (3) immediate product proof.\n"
+            f"- Sound like a real 2026 indie dev talking naturally. NEVER start with 'POV:' or 'Me when' or 2005 meme phrasing.\n"
             f"- STRICT: NEVER mention 'sale', 'discount', 'limited time', or dollar prices.\n"
             f"- STRICT: NEVER mention 'AI', 'artificial intelligence', or compare the assets to AI.\n"
             f"- NEVER say 'we rigged' or imply we took someone else's models.\n"
@@ -247,7 +244,7 @@ def generate_ad_script(
                 if (
                     len(script.split()) >= 14
                     and cta_kw.lower() in script.lower()
-                    and not re.search(r"\b(ai|artificial intelligence|sale|discount)\b", script, re.I)
+                    and not re.search(r"\b(ai|artificial intelligence|sale|discount|pov)\b", script, re.I)
                     and not (brain and is_script_duplicate(brain, script))
                 ):
                     return script, model
@@ -1042,8 +1039,7 @@ def main() -> int:
                     clips = _download_drive_clips(drive, raw_folder, pkey, wdir)
                 elif raw_folder:
                     clips = _download_public_drive_clips(raw_folder, pkey, wdir)
-                    if pkey == "anime":
-                        reaction_clips = _download_public_reaction_clips(raw_folder, wdir)
+                    reaction_clips = _download_public_reaction_clips(raw_folder, wdir)
                 else:
                     clips = []
                 if len(clips) < 4:

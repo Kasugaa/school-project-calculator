@@ -554,9 +554,14 @@ export const AdReel: React.FC<AdReelProps> = ({
             const from = idx * cutFrames;
             const dur = Math.min(cutFrames, durationInFrames - from);
             if (dur <= 0 || pClips.length === 0) return null;
+            const useReaction = idx === 1 && reactionClips.length > 0;
             return (
               <Sequence key={idx} from={from} durationInFrames={dur}>
-                <ChaoticClipScene srcName={pClips[idx % pClips.length]} whipDir={0} clearProduct />
+                <ChaoticClipScene
+                  srcName={useReaction ? reactionClips[0] : pClips[idx % pClips.length]}
+                  whipDir={0}
+                  clearProduct={!useReaction}
+                />
               </Sequence>
             );
           })}
