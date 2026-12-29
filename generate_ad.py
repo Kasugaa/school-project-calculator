@@ -385,6 +385,8 @@ def _fetch_itch_media(itch_url: str, dest_dir: Path, max_items: int = 8) -> list
     raw_urls = list(dict.fromkeys(re.findall(r"https://img\.itch\.zone/[a-zA-Z0-9_./%-]+", html)))
     gifs = [u for u in raw_urls if _decode_itch_ext(u) == ".gif"]
     imgs = [u for u in raw_urls if _decode_itch_ext(u) in {".png", ".jpg", ".jpeg", ".webp"}]
+    random.shuffle(gifs)
+    random.shuffle(imgs)
     chosen = gifs[:5] + imgs[: max(0, max_items - min(5, len(gifs)))]
     paths: list[Path] = []
     for idx, url in enumerate(chosen[:max_items]):
