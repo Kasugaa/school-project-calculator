@@ -382,7 +382,9 @@ def _fetch_itch_media(itch_url: str, dest_dir: Path, max_items: int = 8) -> list
         html = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
     except Exception:
         return []
-    raw_urls = list(dict.fromkeys(re.findall(r"https://img\.itch\.zone/[a-zA-Z0-9_./%-]+", html)))
+    # Stop before "related/more games" sections so we never pull another bundle's media
+    main_html = re.split(r'class=["\'][^"\']*(?:related_games|more_games|game_grid_widget)', html, maxsplit=1)[0]
+    raw_urls = list(dict.fromkeys(re.findall(r"https://img\.itch\.zone/[a-zA-Z0-9_./%-]+", main_html)))
     gifs = [u for u in raw_urls if _decode_itch_ext(u) == ".gif"]
     imgs = [u for u in raw_urls if _decode_itch_ext(u) in {".png", ".jpg", ".jpeg", ".webp"}]
     random.shuffle(gifs)
@@ -417,19 +419,15 @@ def _download_drive_clips(
         f"and mimeType='application/vnd.google-apps.folder' and trashed=false"
     )
     subfolders = drive.files().list(q=q_folders, pageSize=50, fields="files(id,name)").execute().get("files", [])
-    target_folder = _match_drive_subfolder(subfolders, product_key) or root_folder_id
+    target_folder = _match_drive_subfolder(subfolders, product_key)
+    if not target_folder:
+        return []
 
     q_media = (
         f"'{target_folder}' in parents and "
         f"(mimeType contains 'video/' or mimeType contains 'image/') and trashed=false"
     )
     files = drive.files().list(q=q_media, pageSize=50, fields="files(id,name)").execute().get("files", [])
-    if not files and target_folder != root_folder_id:
-        q_media = (
-            f"'{root_folder_id}' in parents and "
-            f"(mimeType contains 'video/' or mimeType contains 'image/') and trashed=false"
-        )
-        files = drive.files().list(q=q_media, pageSize=50, fields="files(id,name)").execute().get("files", [])
 
     random.shuffle(files)
     paths: list[Path] = []
