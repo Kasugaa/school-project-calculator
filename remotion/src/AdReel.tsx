@@ -371,12 +371,17 @@ export const AdReel: React.FC<AdReelProps> = ({
 
       {/* Beat 2 (1.5s - 4.0s): Curated Reaction Clip / Comedy */}
       <Sequence from={t1} durationInFrames={t2 - t1}>
-        {rClips.length > 0 ? <ChaoticClipScene srcName={rClips[0]} whipDir={-1} /> : null}
+        {rClips.length > 0 ? (
+          <ChaoticClipScene
+            srcName={reactionClips.length > 0 ? rClips[0] : pClips[1 % pClips.length]}
+            whipDir={-1}
+          />
+        ) : null}
       </Sequence>
 
       {/* Beat 3 (4.0s - 6.0s): Dramatic Vector Reveal */}
       <Sequence from={t2} durationInFrames={t3 - t2}>
-        {pClips.length > 1 ? <ChaoticClipScene srcName={pClips[1 % pClips.length]} whipDir={1} /> : null}
+        {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[2 % pClips.length]} whipDir={1} /> : null}
         <DramaticRevealOverlay kind={svgType} accent={pal.accent} secondary={pal.secondary} />
       </Sequence>
 
@@ -388,7 +393,7 @@ export const AdReel: React.FC<AdReelProps> = ({
         return (
           <Sequence key={idx} from={from} durationInFrames={dur}>
             <ChaoticClipScene
-              srcName={pClips[(idx + 1) % pClips.length]}
+              srcName={pClips[(3 + idx) % pClips.length]}
               whipDir={idx % 2 === 0 ? -1 : 1}
               clearProduct
             />
@@ -409,7 +414,13 @@ export const AdReel: React.FC<AdReelProps> = ({
 
       {/* Beat 5 (Final 3.4s): Clear Product Showcase + Explosive CTA + Arrows */}
       <Sequence from={t4} durationInFrames={durationInFrames - t4}>
-        {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[pClips.length - 1]} whipDir={1} clearProduct /> : null}
+        {pClips.length > 0 ? (
+          <ChaoticClipScene
+            srcName={pClips[(3 + midClipsCount) % pClips.length]}
+            whipDir={1}
+            clearProduct
+          />
+        ) : null}
         <AbsoluteFill
           style={{
             justifyContent: "center",
