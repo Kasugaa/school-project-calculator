@@ -80,11 +80,12 @@ def _strip_prices(text: str) -> str:
 
 
 IG_REEL_FALLBACK_TRENDS = [
+    "These aren't the usual 3D packs — watch until the end",
+    "Top 3 ways indie devs save 40 hours in Blender",
     "POV: Client asks for 10 scenes by Friday so you drop a full pack in 30 seconds",
+    "Audio + cuts decide whether someone scrolls or stays",
     "PS1 retro horror aesthetic vs modern photorealism on Instagram Reels",
-    "Indie dev speedrun: building an entire playable street in under 60 seconds",
     "Blender viewport flex: raw wireframe to textured render on beat drop",
-    "Anime 3D character cel-shading & physics showcase without rigging pain",
 ]
 
 
@@ -853,6 +854,28 @@ def render_video_remotion(
         voice_name = f"voice{voice_mp3.suffix.lower()}"
         shutil.copy2(voice_mp3, public_dir / voice_name)
 
+    sfx_dir = BASE_DIR / "sfx"
+    sfx_hook_name = ""
+    sfx_reveal_name = ""
+    sfx_cta_name = ""
+    if sfx_dir.is_dir():
+        hook_pool = [sfx_dir / n for n in ("vine-boom.mp3", "spongebob-fail.mp3", "undertakers-bell.mp3", "metal-pipe-clang.mp3", "punch.mp3") if (sfx_dir / n).is_file()]
+        reveal_pref = ("anime-wow.mp3", "rizz.mp3", "among-us-reveal.mp3", "capcut-explosion.mp3") if product_key in ("anime", "su3yaki") else ("capcut-explosion.mp3", "among-us-reveal.mp3", "rizz.mp3", "punch.mp3")
+        reveal_pool = [sfx_dir / n for n in reveal_pref if (sfx_dir / n).is_file()]
+        cta_pool = [sfx_dir / n for n in ("ding.mp3", "rizz.mp3", "vine-boom.mp3") if (sfx_dir / n).is_file()]
+        if hook_pool:
+            src_h = random.choice(hook_pool)
+            sfx_hook_name = "sfx_hook.mp3"
+            shutil.copy2(src_h, public_dir / sfx_hook_name)
+        if reveal_pool:
+            src_r = random.choice(reveal_pool)
+            sfx_reveal_name = "sfx_reveal.mp3"
+            shutil.copy2(src_r, public_dir / sfx_reveal_name)
+        if cta_pool:
+            src_c = random.choice(cta_pool)
+            sfx_cta_name = "sfx_cta.mp3"
+            shutil.copy2(src_c, public_dir / sfx_cta_name)
+
     copy_cfg = KINETIC_COPY.get(product_key, KINETIC_COPY["anime"])
     chosen_style = layout_style or random.choice(("vector_burst", "native_raw", "fast_montage", "story_hook"))
     props = {
@@ -867,6 +890,9 @@ def render_video_remotion(
         "logoFiles": staged_logos,
         "musicFile": music_name,
         "voiceFile": voice_name,
+        "sfxHook": sfx_hook_name,
+        "sfxReveal": sfx_reveal_name,
+        "sfxCta": sfx_cta_name,
         "durationSec": min(duration_sec, 9.0) if chosen_style == "fast_montage" else duration_sec,
         "variantSeed": random.randint(0, 999),
     }

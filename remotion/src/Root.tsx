@@ -14,6 +14,9 @@ const defaultProps: AdReelProps = {
   logoFiles: [],
   musicFile: "",
   voiceFile: "",
+  sfxHook: "",
+  sfxReveal: "",
+  sfxCta: "",
   durationSec: 10.0,
   variantSeed: 0,
 };

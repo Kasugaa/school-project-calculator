@@ -30,6 +30,9 @@ export interface AdReelProps {
   logoFiles?: string[];
   musicFile?: string;
   voiceFile?: string;
+  sfxHook?: string;
+  sfxReveal?: string;
+  sfxCta?: string;
   durationSec: number;
   variantSeed?: number;
 }
@@ -337,6 +340,9 @@ export const AdReel: React.FC<AdReelProps> = ({
   logoFiles = [],
   musicFile,
   voiceFile,
+  sfxHook = "",
+  sfxReveal = "",
+  sfxCta = "",
   variantSeed = 0,
 }) => {
   const frame = useCurrentFrame();
@@ -350,9 +356,13 @@ export const AdReel: React.FC<AdReelProps> = ({
     const cutFrames = Math.max(20, Math.round(fps * 0.85));
     const count = Math.max(1, Math.ceil(durationInFrames / cutFrames));
     const ctaStart = Math.max(fps * 3, durationInFrames - Math.round(fps * 2.4));
+    const revealFrame = Math.min(ctaStart - 15, Math.round(fps * 1.7));
     return (
       <AbsoluteFill style={{ backgroundColor: "#09090b", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
         {musicFile ? <Audio src={staticFile(musicFile)} volume={0.85} loop /> : null}
+        {sfxHook ? <Sequence from={0} durationInFrames={Math.min(60, durationInFrames)}><Audio src={staticFile(sfxHook)} volume={0.55} /></Sequence> : null}
+        {sfxReveal && revealFrame > 0 ? <Sequence from={revealFrame} durationInFrames={Math.min(60, durationInFrames - revealFrame)}><Audio src={staticFile(sfxReveal)} volume={0.50} /></Sequence> : null}
+        {sfxCta ? <Sequence from={ctaStart} durationInFrames={Math.min(60, durationInFrames - ctaStart)}><Audio src={staticFile(sfxCta)} volume={0.55} /></Sequence> : null}
         {Array.from({ length: count }).map((_, idx) => {
           const from = idx * cutFrames;
           const dur = Math.min(cutFrames, durationInFrames - from);
@@ -388,10 +398,14 @@ export const AdReel: React.FC<AdReelProps> = ({
     const cutFrames = Math.max(28, Math.round(fps * 1.25));
     const count = Math.max(1, Math.ceil(durationInFrames / cutFrames));
     const ctaStart = Math.max(fps * 4, durationInFrames - Math.round(fps * 2.8));
+    const revealFrame = Math.min(ctaStart - 15, Math.round(fps * 2.5));
     return (
       <AbsoluteFill style={{ backgroundColor: "#09090b", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
         {musicFile ? <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.16 : 0.80} loop /> : null}
         {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
+        {sfxHook ? <Sequence from={0} durationInFrames={Math.min(60, durationInFrames)}><Audio src={staticFile(sfxHook)} volume={0.48} /></Sequence> : null}
+        {sfxReveal && revealFrame > 0 ? <Sequence from={revealFrame} durationInFrames={Math.min(60, durationInFrames - revealFrame)}><Audio src={staticFile(sfxReveal)} volume={0.45} /></Sequence> : null}
+        {sfxCta ? <Sequence from={ctaStart} durationInFrames={Math.min(60, durationInFrames - ctaStart)}><Audio src={staticFile(sfxCta)} volume={0.50} /></Sequence> : null}
         {Array.from({ length: count }).map((_, idx) => {
           const from = idx * cutFrames;
           const dur = Math.min(cutFrames, durationInFrames - from);
@@ -446,6 +460,9 @@ export const AdReel: React.FC<AdReelProps> = ({
       {/* Audio */}
       {musicFile ? <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.16 : 0.78} loop /> : null}
       {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
+      {sfxHook ? <Sequence from={0} durationInFrames={Math.min(60, durationInFrames)}><Audio src={staticFile(sfxHook)} volume={0.52} /></Sequence> : null}
+      {sfxReveal ? <Sequence from={t3} durationInFrames={Math.min(60, durationInFrames - t3)}><Audio src={staticFile(sfxReveal)} volume={0.50} /></Sequence> : null}
+      {sfxCta ? <Sequence from={t4} durationInFrames={Math.min(60, durationInFrames - t4)}><Audio src={staticFile(sfxCta)} volume={0.55} /></Sequence> : null}
 
       {/* Beat 1 (0 - 1.5s): Explosive Vector Hook + Quick Product Flash */}
       <Sequence from={0} durationInFrames={t1}>
