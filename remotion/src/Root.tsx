@@ -9,6 +9,7 @@ const defaultProps: AdReelProps = {
   captions: [],
   ctaKeyword: "ANIME",
   urgencyText: "SALE ENDS SOON",
+  logoFiles: [],
   musicFile: "",
   voiceFile: "",
   durationSec: 14.0,

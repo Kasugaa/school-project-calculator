@@ -25,6 +25,7 @@ export interface AdReelProps {
   captions: WordTiming[];
   ctaKeyword: string;
   urgencyText?: string;
+  logoFiles?: string[];
   musicFile?: string;
   voiceFile?: string;
   durationSec: number;
@@ -329,6 +330,7 @@ export const AdReel: React.FC<AdReelProps> = ({
   captions,
   ctaKeyword,
   urgencyText = "SALE ENDS SOON",
+  logoFiles = [],
   musicFile,
   voiceFile,
   variantSeed = 0,
@@ -403,6 +405,42 @@ export const AdReel: React.FC<AdReelProps> = ({
 
       {/* Continuous Moving Vector Backdrop */}
       <MovingVectorBackdrop accent={pal.accent} secondary={pal.secondary} seed={variantSeed} />
+
+      {/* Blender + Unity compatibility pill (anime ads only, Beats 4-5) */}
+      {logoFiles.length > 0 ? (
+        <Sequence from={t3} durationInFrames={durationInFrames - t3}>
+          <AbsoluteFill
+            style={{
+              justifyContent: "flex-start",
+              alignItems: "center",
+              paddingTop: 155,
+              paddingLeft: 70,
+              paddingRight: 130,
+              pointerEvents: "none",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 24,
+                backgroundColor: "rgba(255, 255, 255, 0.94)",
+                padding: "12px 26px",
+                borderRadius: 999,
+                boxShadow: "0 10px 30px rgba(0,0,0,0.65)",
+              }}
+            >
+              {logoFiles.map((lf, idx) => (
+                <Img
+                  key={idx}
+                  src={staticFile(lf)}
+                  style={{ height: 42, width: "auto", objectFit: "contain" }}
+                />
+              ))}
+            </div>
+          </AbsoluteFill>
+        </Sequence>
+      ) : null}
 
       {/* Word-Synchronized Kinetic Captions */}
       <WordSyncedCaptions

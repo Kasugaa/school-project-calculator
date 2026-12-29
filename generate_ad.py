@@ -797,6 +797,15 @@ def render_video_remotion(
         shutil.copy2(src, public_dir / dest_name)
         staged_reactions.append(dest_name)
 
+    staged_logos: list[str] = []
+    if product_key == "anime":
+        assets_dir = BASE_DIR / "assets"
+        for fname in ("blender_logo.png", "unity_logo.png"):
+            src_logo = assets_dir / fname
+            if src_logo.exists():
+                shutil.copy2(src_logo, public_dir / fname)
+                staged_logos.append(fname)
+
     music_name = ""
     if music_path and music_path.exists():
         music_name = f"music{music_path.suffix.lower()}"
@@ -815,6 +824,7 @@ def render_video_remotion(
         "captions": captions or [],
         "ctaKeyword": cta_keyword,
         "urgencyText": "SALE ENDS SOON",
+        "logoFiles": staged_logos,
         "musicFile": music_name,
         "voiceFile": voice_name,
         "durationSec": duration_sec,
