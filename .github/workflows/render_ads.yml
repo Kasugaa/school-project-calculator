@@ -1,0 +1,61 @@
+name: Render Ad Videos
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      product:
+        description: "Product key (all, props, su3yaki, anime, buildings_45, buildings_50, interior, japanese)"
+        required: false
+        default: "all"
+      voice:
+        description: "Optional edge-tts voice"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run (skip Drive upload)"
+        required: false
+        default: "false"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install -r requirements.txt
+
+      - name: Render ad videos
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
+          RAW_CLIPS_FOLDER_ID: ${{ secrets.RAW_CLIPS_FOLDER_ID }}
+          MUSIC_FOLDER_ID: ${{ secrets.MUSIC_FOLDER_ID }}
+          OUTPUT_DRIVE_FOLDER_ID: ${{ secrets.OUTPUT_DRIVE_FOLDER_ID }}
+        run: |
+          ARGS=(--product "${{ inputs.product || 'all' }}" --out-dir out_ads)
+          if [ -n "${{ inputs.voice }}" ]; then
+            ARGS+=(--voice "${{ inputs.voice }}")
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python generate_ad.py "${ARGS[@]}"
+
+      - name: Save rendered ads as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-ads-${{ github.run_number }}
+          path: out_ads/
+          retention-days: 90
