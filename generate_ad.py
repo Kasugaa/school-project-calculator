@@ -38,14 +38,14 @@ ANGLES = (
 
 FALLBACK_SCRIPTS: dict[str, list[str]] = {
     "props": [
-        "Thirty hours modeling crates, barrels, and street signs—or 170 plus game-ready props dropped into your scene tonight. Solo devs using AI are shipping games in days now, so stop falling behind on filler props. Comment PROPS to get the link.",
+        "Thirty hours modeling crates, barrels, and street signs—or 170 plus game-ready props dropped into your scene tonight. Indie devs are shipping full games faster than ever, so stop falling behind on filler props. Comment PROPS to get the link.",
         "Every week you spend modeling props from scratch is a week someone else ships ahead of you. Grab 170 plus game-ready props and drop them straight into Blender, Unity, or Godot. Comment PROPS for the link.",
     ],
     "su3yaki": [
         "Skip wiring a 30-node shader graph for PS1 graphics. Drop any 3D model or Blender animation into SU3YAKI, adjust dithering and CRT glow, and export in one click. Comment PS1 to get the link.",
     ],
     "anime": [
-        "Two weeks building one character, or 150 plus game-ready, animation-ready 3D anime characters in your scene tonight. Solo devs using AI are shipping in days now—grab and drop straight into Blender or Unity. Comment ANIME to get the link.",
+        "Two weeks building one character, or 150 plus game-ready, animation-ready 3D anime characters in your scene tonight. Solo devs are shipping full projects in days now—grab and drop straight into Blender or Unity. Comment ANIME to get the link.",
         "Your game or animation doesn't wait while you spend 40 hours on one model. Grab 150 plus game-ready, animation-ready 3D anime characters ready for Blender and Unity. Comment ANIME for the link.",
     ],
     "buildings_45": [
@@ -116,11 +116,12 @@ def generate_ad_script(
             + (f"Current 3D/gamedev trends today (weave in if relevant):\n{trend_block}\n" if trend_block else "")
             + f"Rules:\n"
             f"- Speak like a real indie 3D artist talking to a friend (NOT corporate ad copy).\n"
-            f"- Market around: time > money, save time, grab & drop game-ready / animation-ready assets, "
-            f"and don't fall behind while AI & solo devs ship faster.\n"
+            f"- Market around: time > money, save time, grab & drop handcrafted game-ready / animation-ready assets, "
+            f"and don't fall behind while solo devs ship faster.\n"
+            f"- STRICT: NEVER mention 'AI', 'artificial intelligence', or compare the assets to AI.\n"
             f"- NEVER say 'we rigged' or imply we took someone else's models.\n"
             f"- Do NOT mention any price or dollar amount, no emojis, no hashtags.\n"
-            f"- Do NOT use AI clichés like 'game-changer', 'revolutionize', or 'it's not X, it's Y'.\n"
+            f"- Do NOT use clichés like 'game-changer', 'revolutionize', or 'it's not X, it's Y'.\n"
             f"- End with: Comment {cta_kw} to get the link.\n"
             f"- Output ONLY the spoken script text."
         )
@@ -149,7 +150,11 @@ def generate_ad_script(
                     .get("text", "")
                 )
                 script = _strip_prices(str(cand).replace('"', "").strip())
-                if len(script.split()) >= 18 and cta_kw.lower() in script.lower():
+                if (
+                    len(script.split()) >= 18
+                    and cta_kw.lower() in script.lower()
+                    and not re.search(r"\b(ai|artificial intelligence)\b", script, re.I)
+                ):
                     return script, model
             except (urllib.error.URLError, urllib.error.HTTPError, KeyError, json.JSONDecodeError):
                 continue
@@ -625,7 +630,7 @@ KINETIC_COPY: dict[str, dict[str, Any]] = {
         "beats": [
             "GAME-READY • ANIMATION-READY",
             "BLENDER & UNITY • GRAB & DROP",
-            "DON'T FALL BEHIND IN THE AI RACE",
+            "SHIP YOUR GAME OR FILM FASTER",
         ],
     },
     "props": {

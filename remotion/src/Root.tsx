@@ -12,7 +12,7 @@ const defaultProps: AdReelProps = {
   beats: [
     "GAME-READY • ANIMATION-READY",
     "BLENDER & UNITY • GRAB & DROP",
-    "DON'T FALL BEHIND IN THE AI RACE",
+    "SHIP YOUR GAME OR FILM FASTER",
   ],
   ctaKeyword: "ANIME",
   musicFile: "",
