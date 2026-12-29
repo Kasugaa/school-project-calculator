@@ -8,6 +8,7 @@
       "street clutter, furniture, crates, signs, and environment details",
       "clean UVs and ready-to-drop prefabs"
     ],
+    "itch_url": "https://itch.io/s/168748/psx-170-props-pack",
     "subfolder": "props"
   },
   "su3yaki": {
@@ -19,6 +20,7 @@
       "import any 3D model or Blender animation, adjust sliders, and export",
       "no messy 30-node compositor or shader setup needed"
     ],
+    "itch_url": "https://kasuga.itch.io/su3yaki",
     "subfolder": "su3yaki"
   },
   "anime": {
@@ -30,6 +32,7 @@
       "facial expressions and clean skeletons ready to animate",
       "drop straight into Blender, Unity, Godot, or Unreal"
     ],
+    "itch_url": "https://itch.io/s/183833/150-anime-character-pack",
     "subfolder": "anime"
   },
   "buildings_45": {
@@ -41,6 +44,7 @@
       "build entire town blocks and playable streets in minutes",
       "lightweight geometry optimized for indie games"
     ],
+    "itch_url": "https://itch.io/s/167359/psx-45-buildingapartmenthouses-set",
     "subfolder": "buildings_45"
   },
   "buildings_50": {
@@ -52,6 +56,7 @@
       "built for indie horror, survival, and retro PSX city maps",
       "mix and match storefronts, ruined apartments, and alleys fast"
     ],
+    "itch_url": "https://itch.io/s/170114/psx-50-abandoned-building-pack",
     "subfolder": "buildings_50"
   },
   "interior": {
@@ -63,6 +68,7 @@
       "matching interior props and wall segments that snap together",
       "skip weeks of indoor level blocking"
     ],
+    "itch_url": "https://itch.io/s/167358/psx-interior-pack-vol-00",
     "subfolder": "interior"
   },
   "japanese": {
@@ -74,6 +80,7 @@
       "authentic PSX/low-poly rooftops, sliding doors, and street details",
       "ready to drop straight into your scene"
     ],
+    "itch_url": "https://itch.io/s/171244/psx-30-japanesebuildingapartmenthouses-set",
     "subfolder": "japanese"
   }
 }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import json
 import os
 import random
@@ -239,9 +240,9 @@ def render_video_ffmpeg(
     out_mp4: Path,
     music_path: Path | None = None,
 ) -> Path:
-    """Cut fast-paced 9:16 segments from raw clips, mix audio, and burn ASS captions."""
+    """Cut fast-paced 9:16 segments from videos/GIFs/images, mix audio, and burn ASS captions."""
     if not clip_paths:
-        raise ValueError("No raw video clips available to render ad.")
+        raise ValueError("No raw media clips available to render ad.")
 
     voice_dur = _probe_duration(voice_mp3)
     target_dur = voice_dur + 0.5
@@ -254,23 +255,36 @@ def render_video_ffmpeg(
         pool = list(clip_paths)
         random.shuffle(pool)
         idx = 0
+        blur_9x16 = (
+            "split[bg][fg];"
+            "[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:2[b];"
+            "[fg]scale=1080:1920:force_original_aspect_ratio=decrease[f];"
+            "[b][f]overlay=(W-w)/2:(H-h)/2,fps=30,format=yuv420p"
+        )
         while elapsed < target_dur:
             src = pool[idx % len(pool)]
-            src_dur = _probe_duration(src)
+            ext = src.suffix.lower()
             take = min(seg_len, max(0.6, target_dur - elapsed))
-            max_start = max(0.0, src_dur - take - 0.1)
-            start_at = random.uniform(0.0, max_start) if max_start > 0.2 else 0.0
             seg_file = tmp / f"seg_{idx:03d}.mp4"
-            subprocess.run(
-                [
+            if ext == ".gif":
+                cmd_seg = [
+                    "ffmpeg", "-y", "-ignore_loop", "0", "-t", f"{take:.2f}", "-i", str(src),
+                    "-vf", blur_9x16, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(seg_file),
+                ]
+            elif ext in {".png", ".jpg", ".jpeg", ".webp"}:
+                cmd_seg = [
+                    "ffmpeg", "-y", "-loop", "1", "-t", f"{take:.2f}", "-i", str(src),
+                    "-vf", blur_9x16, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(seg_file),
+                ]
+            else:
+                src_dur = _probe_duration(src)
+                max_start = max(0.0, src_dur - take - 0.1)
+                start_at = random.uniform(0.0, max_start) if max_start > 0.2 else 0.0
+                cmd_seg = [
                     "ffmpeg", "-y", "-ss", f"{start_at:.2f}", "-t", f"{take:.2f}", "-i", str(src),
-                    "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p",
-                    "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(seg_file),
-                ],
-                check=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
+                    "-vf", blur_9x16, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(seg_file),
+                ]
+            subprocess.run(cmd_seg, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             segments.append(seg_file)
             elapsed += take
             idx += 1
@@ -327,12 +341,64 @@ def _build_drive_service(sa_json_str: str):
 SUBFOLDER_ALIASES: dict[str, tuple[str, ...]] = {
     "anime": ("anime", "kasujin"),
     "su3yaki": ("su3yaki", "su3yakii"),
-    "props": ("props", "kasuga"),
-    "buildings_45": ("buildings_45", "45", "kasuga"),
-    "buildings_50": ("buildings_50", "50", "kasuga"),
+    "props": ("170", "prop", "props", "kasuga"),
+    "buildings_45": ("45", "buildinig", "building", "apartment", "kasuga"),
+    "buildings_50": ("50", "abandoned", "kasuga"),
     "interior": ("interior", "interiors", "kasuga"),
     "japanese": ("japanese", "japan", "kasuga"),
 }
+
+
+def _match_drive_subfolder(subfolders: list[dict[str, Any]], product_key: str) -> str:
+    """Fuzzy-match Drive subfolder names like '45+ Buildinigs' or '170+ Prop Pack'."""
+    aliases = SUBFOLDER_ALIASES.get(product_key, (product_key,))
+    for alias in aliases:
+        for f in subfolders:
+            fname = str(f.get("name") or "").strip().lower()
+            if alias in fname:
+                return str(f["id"])
+    return ""
+
+
+def _decode_itch_ext(url: str) -> str:
+    token = url.rsplit("/", 1)[-1].split("?")[0]
+    try:
+        padded = token + "=" * (-len(token) % 4)
+        decoded = base64.b64decode(padded).decode("utf-8", errors="ignore").lower()
+        for ext in (".gif", ".png", ".jpg", ".jpeg", ".webp"):
+            if decoded.endswith(ext):
+                return ext
+    except Exception:
+        pass
+    return ".jpg"
+
+
+def _fetch_itch_media(itch_url: str, dest_dir: Path, max_items: int = 8) -> list[Path]:
+    """Download showcase GIFs and screenshots directly from a public itch.io pack page."""
+    if not itch_url:
+        return []
+    try:
+        req = urllib.request.Request(itch_url, headers={"User-Agent": "Mozilla/5.0"})
+        html = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
+    except Exception:
+        return []
+    raw_urls = list(dict.fromkeys(re.findall(r"https://img\.itch\.zone/[a-zA-Z0-9_./%-]+", html)))
+    gifs = [u for u in raw_urls if _decode_itch_ext(u) == ".gif"]
+    imgs = [u for u in raw_urls if _decode_itch_ext(u) in {".png", ".jpg", ".jpeg", ".webp"}]
+    chosen = gifs[:5] + imgs[: max(0, max_items - min(5, len(gifs)))]
+    paths: list[Path] = []
+    for idx, url in enumerate(chosen[:max_items]):
+        ext = _decode_itch_ext(url)
+        out = dest_dir / f"itch_{idx:02d}{ext}"
+        try:
+            r = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            data = urllib.request.urlopen(r, timeout=15).read()
+            if len(data) >= 12_000:  # skip tiny icons/avatars
+                out.write_bytes(data)
+                paths.append(out)
+        except Exception:
+            continue
+    return paths
 
 
 def _download_drive_clips(
@@ -344,24 +410,24 @@ def _download_drive_clips(
 ) -> list[Path]:
     from googleapiclient.http import MediaIoBaseDownload
 
-    target_folder = root_folder_id
-    aliases = SUBFOLDER_ALIASES.get(product_key, (product_key,))
     q_folders = (
         f"'{root_folder_id}' in parents "
         f"and mimeType='application/vnd.google-apps.folder' and trashed=false"
     )
     subfolders = drive.files().list(q=q_folders, pageSize=50, fields="files(id,name)").execute().get("files", [])
-    by_lower = {str(f.get("name") or "").strip().lower(): f["id"] for f in subfolders}
-    for alias in aliases:
-        if alias.lower() in by_lower:
-            target_folder = by_lower[alias.lower()]
-            break
+    target_folder = _match_drive_subfolder(subfolders, product_key) or root_folder_id
 
-    q_vid = f"'{target_folder}' in parents and mimeType contains 'video/' and trashed=false"
-    files = drive.files().list(q=q_vid, pageSize=50, fields="files(id,name)").execute().get("files", [])
+    q_media = (
+        f"'{target_folder}' in parents and "
+        f"(mimeType contains 'video/' or mimeType contains 'image/') and trashed=false"
+    )
+    files = drive.files().list(q=q_media, pageSize=50, fields="files(id,name)").execute().get("files", [])
     if not files and target_folder != root_folder_id:
-        q_vid = f"'{root_folder_id}' in parents and mimeType contains 'video/' and trashed=false"
-        files = drive.files().list(q=q_vid, pageSize=50, fields="files(id,name)").execute().get("files", [])
+        q_media = (
+            f"'{root_folder_id}' in parents and "
+            f"(mimeType contains 'video/' or mimeType contains 'image/') and trashed=false"
+        )
+        files = drive.files().list(q=q_media, pageSize=50, fields="files(id,name)").execute().get("files", [])
 
     random.shuffle(files)
     paths: list[Path] = []
@@ -446,11 +512,14 @@ def main() -> int:
                 cdir = Path(args.clips_dir)
                 sub = cdir / pcfg.get("subfolder", "")
                 search_dir = sub if sub.is_dir() else cdir
-                clips = [p for p in search_dir.iterdir() if p.suffix.lower() in {".mp4", ".mov", ".webm", ".mkv"}]
-            elif drive and raw_folder:
-                clips = _download_drive_clips(drive, raw_folder, pkey, wdir)
+                clips = [
+                    p for p in search_dir.iterdir()
+                    if p.suffix.lower() in {".mp4", ".mov", ".webm", ".mkv", ".gif", ".png", ".jpg", ".jpeg", ".webp"}
+                ]
             else:
-                clips = []
+                clips = _download_drive_clips(drive, raw_folder, pkey, wdir) if (drive and raw_folder) else []
+                if len(clips) < 4:
+                    clips.extend(_fetch_itch_media(str(pcfg.get("itch_url") or ""), wdir))
 
             mp3_path = wdir / f"{pkey}.mp3"
             ass_path = wdir / f"{pkey}.ass"
