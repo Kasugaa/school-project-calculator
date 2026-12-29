@@ -9,6 +9,7 @@ import json
 import os
 import random
 import re
+import shutil
 import subprocess
 import tempfile
 import urllib.error
@@ -21,11 +22,10 @@ BASE_DIR = Path(__file__).resolve().parent
 PRODUCTS_PATH = BASE_DIR / "products.json"
 
 VOICES = (
-    "en-US-AndrewNeural",
-    "en-US-GuyNeural",
-    "en-US-AriaNeural",
-    "en-US-JennyNeural",
-    "en-GB-RyanNeural",
+    "en-US-BrianMultilingualNeural",
+    "en-US-AvaMultilingualNeural",
+    "en-US-EmmaMultilingualNeural",
+    "en-US-AndrewMultilingualNeural",
 )
 
 ANGLES = (
@@ -46,7 +46,7 @@ FALLBACK_SCRIPTS: dict[str, list[str]] = {
     ],
     "anime": [
         "Two weeks building one character, or 150 plus game-ready, animation-ready 3D anime characters in your scene tonight. Solo devs using AI are shipping in days now—grab and drop straight into Blender or Unity. Comment ANIME to get the link.",
-        "Your game or animation doesn't wait while you spend 40 hours on one model. Grab 150 plus game-ready, animation-ready 3D anime characters ready for Blender, Unity, and Godot. Comment ANIME for the link.",
+        "Your game or animation doesn't wait while you spend 40 hours on one model. Grab 150 plus game-ready, animation-ready 3D anime characters ready for Blender and Unity. Comment ANIME for the link.",
     ],
     "buildings_45": [
         "Two weeks blocking out one street, or 45 plus game-ready buildings and apartments dropped into your scene tonight. Don't fall behind in this race—build playable towns in Blender, Unity, or Godot in minutes. Comment 45 to get the link.",
@@ -159,8 +159,10 @@ def build_ass_subtitles(
     cta_keyword: str = "",
     words_per_chunk: int = 3,
 ) -> Path:
-    """Generate IG-Reels safe-zone ASS subtitles plus a held center-screen CTA."""
+    """Generate IG-Reels safe-zone ASS subtitles (Montserrat) plus a held center-screen CTA."""
     # Safe zone: MarginL=90, MarginR=160 (avoids right-side IG icons), MarginV=560 (above bottom IG caption/audio UI)
+    # Note: ASS colours are &HAABBGGRR (BGR). &H0000D7FF = bright gold/yellow, &H00FFFFFF = white, &H00000000 = black.
+    # Always use BorderStyle=1 (crisp outline + shadow); BorderStyle=3 turns OutlineColour into a solid black box.
     header = (
         "[Script Info]\n"
         "ScriptType: v4.00+\n"
@@ -170,10 +172,10 @@ def build_ass_subtitles(
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Default,Arial,72,&H00FFFFFF,&H0000FFFF,&H00000000,&H90000000,"
-        "-1,0,0,0,100,100,0,0,1,6,2,2,90,160,560,1\n"
-        "Style: CTA,Arial,94,&H0000E5FF,&H00FFFFFF,&H00000000,&HC0000000,"
-        "-1,0,0,0,100,100,1,0,3,8,0,5,80,120,0,1\n\n"
+        "Style: Default,Montserrat,74,&H00FFFFFF,&H0000D7FF,&H00000000,&H80000000,"
+        "-1,0,0,0,100,100,0,0,1,7,3,2,90,160,560,1\n"
+        "Style: CTA,Montserrat,104,&H0000D7FF,&H00FFFFFF,&H00000000,&H90000000,"
+        "-1,0,0,0,100,100,2,0,1,10,4,5,80,140,0,1\n\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
@@ -214,7 +216,7 @@ def build_ass_subtitles(
 async def _synthesize_edge_tts_async(text: str, voice: str, mp3_path: Path) -> list[dict[str, Any]]:
     import edge_tts  # imported lazily so unit tests run without edge_tts installed
 
-    communicate = edge_tts.Communicate(text, voice)
+    communicate = edge_tts.Communicate(text, voice, rate="+5%")
     timings: list[dict[str, Any]] = []
     with mp3_path.open("wb") as fp:
         async for chunk in communicate.stream():
@@ -246,18 +248,19 @@ def _probe_duration(media_path: Path) -> float:
 
 def render_video_ffmpeg(
     clip_paths: list[Path],
-    voice_mp3: Path,
+    voice_mp3: Path | None,
     ass_path: Path,
     out_mp4: Path,
     music_path: Path | None = None,
+    fixed_duration: float = 12.0,
 ) -> Path:
     """Cut fast-paced 9:16 segments from videos/GIFs/images, mix audio, and burn ASS captions."""
     if not clip_paths:
         raise ValueError("No raw media clips available to render ad.")
 
-    voice_dur = _probe_duration(voice_mp3)
+    voice_dur = _probe_duration(voice_mp3) if (voice_mp3 and voice_mp3.exists()) else fixed_duration
     target_dur = voice_dur + 0.5
-    seg_len = 1.8
+    seg_len = 1.6
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         tmp = Path(tmp_dir)
@@ -268,24 +271,34 @@ def render_video_ffmpeg(
         idx = 0
         blur_9x16 = (
             "split[bg][fg];"
-            "[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:2[b];"
+            "[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:3,eq=brightness=-0.08[b];"
             "[fg]scale=1080:1920:force_original_aspect_ratio=decrease[f];"
-            "[b][f]overlay=(W-w)/2:(H-h)/2,fps=30,format=yuv420p"
+            "[b][f]overlay=(W-w)/2:(H-h)/2,"
+            "drawbox=x=0:y=ih*0.36:w=iw:h=ih*0.44:color=black@0.22:t=fill,"
+            "fade=t=in:st=0:d=0.10,fps=30,format=yuv420p"
         )
         while elapsed < target_dur:
             src = pool[idx % len(pool)]
             ext = src.suffix.lower()
-            take = min(seg_len, max(0.6, target_dur - elapsed))
+            cur_len = 1.25 if idx < 2 else seg_len
+            take = min(cur_len, max(0.6, target_dur - elapsed))
             seg_file = tmp / f"seg_{idx:03d}.mp4"
             if ext == ".gif":
                 cmd_seg = [
                     "ffmpeg", "-y", "-ignore_loop", "0", "-t", f"{take:.2f}", "-i", str(src),
-                    "-vf", blur_9x16, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(seg_file),
+                    "-vf", blur_9x16, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", str(seg_file),
                 ]
             elif ext in {".png", ".jpg", ".jpeg", ".webp"}:
+                frames = max(18, int(round(take * 30)))
+                img_filter = (
+                    f"scale=1280:-2,zoompan=z='min(zoom+0.0022,1.16)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+                    f"d={frames}:s=1080x1920:fps=30,"
+                    "drawbox=x=0:y=ih*0.36:w=iw:h=ih*0.44:color=black@0.22:t=fill,"
+                    "fade=t=in:st=0:d=0.10,format=yuv420p"
+                )
                 cmd_seg = [
                     "ffmpeg", "-y", "-loop", "1", "-t", f"{take:.2f}", "-i", str(src),
-                    "-vf", blur_9x16, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(seg_file),
+                    "-vf", img_filter, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", str(seg_file),
                 ]
             else:
                 src_dur = _probe_duration(src)
@@ -293,7 +306,7 @@ def render_video_ffmpeg(
                 start_at = random.uniform(0.0, max_start) if max_start > 0.2 else 0.0
                 cmd_seg = [
                     "ffmpeg", "-y", "-ss", f"{start_at:.2f}", "-t", f"{take:.2f}", "-i", str(src),
-                    "-vf", blur_9x16, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(seg_file),
+                    "-vf", blur_9x16, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", str(seg_file),
                 ]
             subprocess.run(cmd_seg, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             segments.append(seg_file)
@@ -315,16 +328,23 @@ def render_video_ffmpeg(
 
         # Escape colon/backslash for FFmpeg subtitles filter
         ass_escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
-        cmd = ["ffmpeg", "-y", "-i", str(video_only), "-i", str(voice_mp3)]
-        if music_path and music_path.exists():
-            cmd.extend(["-stream_loop", "-1", "-i", str(music_path)])
+        cmd = ["ffmpeg", "-y", "-i", str(video_only)]
+        if voice_mp3 and voice_mp3.exists() and music_path and music_path.exists():
+            cmd.extend(["-i", str(voice_mp3), "-stream_loop", "-1", "-i", str(music_path)])
             filter_complex = (
                 f"[0:v]ass='{ass_escaped}'[v];"
                 f"[1:a]volume=1.0[va];"
                 f"[2:a]volume=0.12[ma];"
                 f"[va][ma]amix=inputs=2:duration=first:dropout_transition=2[a]"
             )
+        elif voice_mp3 and voice_mp3.exists():
+            cmd.extend(["-i", str(voice_mp3)])
+            filter_complex = f"[0:v]ass='{ass_escaped}'[v];[1:a]anull[a]"
+        elif music_path and music_path.exists():
+            cmd.extend(["-stream_loop", "-1", "-i", str(music_path)])
+            filter_complex = f"[0:v]ass='{ass_escaped}'[v];[1:a]volume=0.85[a]"
         else:
+            cmd.extend(["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"])
             filter_complex = f"[0:v]ass='{ass_escaped}'[v];[1:a]anull[a]"
 
         cmd.extend([
@@ -531,6 +551,171 @@ def _download_random_music(drive: Any, music_folder_id: str, dest_dir: Path) -> 
     return out
 
 
+KINETIC_COPY: dict[str, dict[str, Any]] = {
+    "anime": {
+        "hookTop": "2 WEEKS ON 1 MODEL?",
+        "hookAccent": "150+ READY TONIGHT",
+        "skitPrompt": "Client: Need 10 anime characters by Friday 💀",
+        "skitReply": "Me dropping 150+ game-ready models in Blender:",
+        "beats": [
+            "GAME-READY • ANIMATION-READY",
+            "BLENDER & UNITY • GRAB & DROP",
+            "DON'T FALL BEHIND IN THE AI RACE",
+        ],
+    },
+    "props": {
+        "hookTop": "30 HOURS ON PROPS?",
+        "hookAccent": "170+ READY TONIGHT",
+        "skitPrompt": "Me: Time to finish my game map tonight",
+        "skitReply": "170+ game-ready props dropped in 30 seconds:",
+        "beats": [
+            "GAME-READY LOW-POLY & PSX PROPS",
+            "BLENDER • UNITY • GODOT READY",
+            "SHIP YOUR GAME FASTER",
+        ],
+    },
+    "buildings_50": {
+        "hookTop": "STILL MODELING STREETS?",
+        "hookAccent": "50+ BUILDINGS READY",
+        "skitPrompt": "Solo dev: How do I build a whole city in 1 night?",
+        "skitReply": "50+ abandoned buildings snapped straight in:",
+        "beats": [
+            "MODULAR ABANDONED CITY BLOCKS",
+            "BUILT FOR HORROR & PSX MAPS",
+            "DROP STRAIGHT INTO UNITY / BLENDER",
+        ],
+    },
+    "buildings_45": {
+        "hookTop": "EMPTY GAME TOWN?",
+        "hookAccent": "45+ BUILDINGS READY",
+        "skitPrompt": "Deadline in 2 days & the map is still empty",
+        "skitReply": "45+ game-ready buildings & apartments:",
+        "beats": [
+            "APARTMENTS • SHOPS • HOUSES",
+            "LIGHTWEIGHT FOR INDIE GAMES",
+            "BLENDER • UNITY • GODOT READY",
+        ],
+    },
+    "japanese": {
+        "hookTop": "DAYS ON 1 ROOFTOP?",
+        "hookAccent": "30+ JAPANESE HOUSES",
+        "skitPrompt": "Building a Japanese street from scratch = 2 weeks",
+        "skitReply": "30+ houses & forts dropped in tonight:",
+        "beats": [
+            "HOUSES • FORTS • APARTMENTS",
+            "AUTHENTIC PSX ARCHITECTURE",
+            "GRAB & DROP IN MINUTES",
+        ],
+    },
+    "interior": {
+        "hookTop": "STUCK ON INTERIORS?",
+        "hookAccent": "SNAP ROOMS IN MINUTES",
+        "skitPrompt": "Indoor horror level taking forever to model?",
+        "skitReply": "Modular rooms & hallways snapped in:",
+        "beats": [
+            "HALLWAYS • OFFICES • BACKROOMS",
+            "MODULAR WALLS & MATCHING PROPS",
+            "BLENDER • UNITY • GODOT READY",
+        ],
+    },
+    "su3yaki": {
+        "hookTop": "30 SHADER NODES?",
+        "hookAccent": "1-CLICK PS1 RENDER",
+        "skitPrompt": "Fighting Blender nodes for a PS1 look:",
+        "skitReply": "1 click in SU3YAKI:",
+        "beats": [
+            "VERTEX JITTER • DITHER • CRT",
+            "MODELS & BLENDER ANIMATIONS",
+            "IMPORT -> ADJUST -> EXPORT",
+        ],
+    },
+}
+
+
+def _generate_ambient_beat_mp3(out_mp3: Path, duration: float = 16.0) -> Path:
+    """Synthesize a clean, warm low-passed synth chord pulse as fallback background music."""
+    expr = (
+        "0.22*sin(2*PI*110*t)*(0.5+0.5*sin(2*PI*2*t))"
+        "+0.15*sin(2*PI*164.81*t)"
+        "+0.12*sin(2*PI*220*t)"
+        "+0.10*sin(2*PI*277.18*t)"
+    )
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-f", "lavfi", "-i", f"aevalsrc={expr}:s=44100:d={duration:.1f}",
+            "-af", "lowpass=f=650,afade=t=in:st=0:d=0.6,afade=t=out:st=14.5:d=1.5",
+            "-c:a", "libmp3lame", "-b:a", "128k", str(out_mp3),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return out_mp3
+
+
+def render_video_remotion(
+    clip_paths: list[Path],
+    product_key: str,
+    cta_keyword: str,
+    out_mp4: Path,
+    music_path: Path | None = None,
+    voice_mp3: Path | None = None,
+    duration_sec: float = 13.5,
+) -> Path:
+    """Render 1080x1920 kinetic-typography ad Reel using Remotion."""
+    remotion_dir = BASE_DIR / "remotion"
+    public_dir = remotion_dir / "public"
+    if public_dir.exists():
+        shutil.rmtree(public_dir, ignore_errors=True)
+    public_dir.mkdir(parents=True, exist_ok=True)
+
+    staged_clips: list[str] = []
+    for idx, src in enumerate(clip_paths[:8]):
+        dest_name = f"clip_{idx:02d}{src.suffix.lower()}"
+        shutil.copy2(src, public_dir / dest_name)
+        staged_clips.append(dest_name)
+
+    music_name = ""
+    if music_path and music_path.exists():
+        music_name = f"music{music_path.suffix.lower()}"
+        shutil.copy2(music_path, public_dir / music_name)
+
+    voice_name = ""
+    if voice_mp3 and voice_mp3.exists():
+        voice_name = f"voice{voice_mp3.suffix.lower()}"
+        shutil.copy2(voice_mp3, public_dir / voice_name)
+
+    copy_cfg = KINETIC_COPY.get(product_key, KINETIC_COPY["anime"])
+    ad_style = random.choice(["hook", "skit"])
+    props = {
+        "clips": staged_clips,
+        "adStyle": ad_style,
+        "hookTop": copy_cfg["hookTop"],
+        "hookAccent": copy_cfg["hookAccent"],
+        "skitPrompt": copy_cfg.get("skitPrompt", ""),
+        "skitReply": copy_cfg.get("skitReply", ""),
+        "beats": copy_cfg["beats"],
+        "ctaKeyword": cta_keyword,
+        "musicFile": music_name,
+        "voiceFile": voice_name,
+        "durationSec": duration_sec,
+    }
+    props_file = public_dir / "props.json"
+    props_file.write_text(json.dumps(props), encoding="utf-8")
+
+    npx_bin = "npx.cmd" if os.name == "nt" else "npx"
+    subprocess.run(
+        [
+            npx_bin, "remotion", "render", "src/index.ts", "AdReel",
+            str(out_mp4.resolve()), f"--props={props_file.resolve()}",
+        ],
+        cwd=str(remotion_dir),
+        check=True,
+    )
+    shutil.rmtree(public_dir, ignore_errors=True)
+    return out_mp4
+
+
 def _upload_to_drive(drive: Any, folder_id: str, file_path: Path, mime_type: str) -> str:
     from googleapiclient.http import MediaFileUpload
 
@@ -548,6 +733,8 @@ def main() -> int:
     parser.add_argument("--music-path", default="", help="Optional local background music file")
     parser.add_argument("--out-dir", default="out_ads", help="Output directory for rendered MP4s")
     parser.add_argument("--dry-run", action="store_true", help="Skip Google Drive upload")
+    parser.add_argument("--with-voice", action="store_true", help="Include TTS voiceover (default is Music + Kinetic Text)")
+    parser.add_argument("--renderer", default="auto", choices=["auto", "remotion", "ffmpeg"])
     args = parser.parse_args()
 
     products = load_products()
@@ -611,14 +798,35 @@ def main() -> int:
                 }, indent=2), encoding="utf-8")
                 continue
 
-            timings = synthesize_voice_and_timings(script, voice, mp3_path)
-            dur = _probe_duration(mp3_path)
-            build_ass_subtitles(timings, script, dur, ass_path, cta_keyword=pcfg["cta_keyword"])
+            if args.with_voice:
+                timings = synthesize_voice_and_timings(script, voice, mp3_path)
+                dur = _probe_duration(mp3_path)
+                voice_input = mp3_path
+            else:
+                dur = 13.5
+                timings = []
+                voice_input = None
 
             music_file = Path(args.music_path) if args.music_path else (
                 _download_random_music(drive, music_folder, wdir) if (drive and music_folder) else None
             )
-            render_video_ffmpeg(clips, mp3_path, ass_path, out_mp4, music_path=music_file)
+            if not music_file:
+                local_music_dir = BASE_DIR / "music"
+                local_tracks = list(local_music_dir.glob("*.mp3")) if local_music_dir.is_dir() else []
+                music_file = random.choice(local_tracks) if local_tracks else _generate_ambient_beat_mp3(wdir / "beat.mp3", dur + 2.0)
+
+            use_remotion = (
+                args.renderer == "remotion"
+                or (args.renderer == "auto" and (BASE_DIR / "remotion" / "node_modules").is_dir())
+            )
+            if use_remotion:
+                render_video_remotion(
+                    clips, pkey, pcfg["cta_keyword"], out_mp4,
+                    music_path=music_file, voice_mp3=voice_input, duration_sec=dur,
+                )
+            else:
+                build_ass_subtitles(timings, script, dur, ass_path, cta_keyword=pcfg["cta_keyword"])
+                render_video_ffmpeg(clips, voice_input, ass_path, out_mp4, music_path=music_file, fixed_duration=dur)
             meta_json.write_text(json.dumps({
                 "product": pkey,
                 "cta_keyword": pcfg["cta_keyword"],

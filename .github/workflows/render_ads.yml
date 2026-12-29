@@ -6,13 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       product:
-        description: "Product key (all, props, su3yaki, anime, buildings_45, buildings_50, interior, japanese)"
+        description: "Product key (priority, all, anime, props, buildings_50, buildings_45, japanese, interior, su3yaki)"
         required: false
-        default: "all"
-      voice:
-        description: "Optional edge-tts voice"
-        required: false
-        default: ""
+        default: "priority"
       dry_run:
         description: "Dry run (skip Drive upload)"
         required: false
@@ -29,11 +25,16 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg and Python dependencies
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install FFmpeg, fonts, Chromium deps, and Python/Node dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-montserrat libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
           pip install -r requirements.txt
+          cd remotion && npm install && cd ..
 
       - name: Render ad videos
         env:
@@ -43,10 +44,7 @@ jobs:
           MUSIC_FOLDER_ID: ${{ secrets.MUSIC_FOLDER_ID }}
           OUTPUT_DRIVE_FOLDER_ID: ${{ secrets.OUTPUT_DRIVE_FOLDER_ID }}
         run: |
-          ARGS=(--product "${{ inputs.product || 'all' }}" --out-dir out_ads)
-          if [ -n "${{ inputs.voice }}" ]; then
-            ARGS+=(--voice "${{ inputs.voice }}")
-          fi
+          ARGS=(--product "${{ inputs.product || 'priority' }}" --out-dir out_ads --renderer remotion)
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             ARGS+=(--dry-run)
           fi
