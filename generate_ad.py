@@ -945,9 +945,15 @@ def main() -> int:
             if not music_file:
                 music_env_dir = os.getenv("MUSIC_DIR", "").strip()
                 local_music_dir = Path(music_env_dir) if music_env_dir else (BASE_DIR / "music")
-                local_tracks = list(local_music_dir.rglob("*.mp3")) if local_music_dir.is_dir() else []
+                audio_exts = {".mp3", ".wav", ".ogg", ".m4a"}
+                local_tracks = (
+                    [p for p in local_music_dir.rglob("*") if p.is_file() and p.suffix.lower() in audio_exts]
+                    if local_music_dir.is_dir() else []
+                )
                 if not local_tracks and (BASE_DIR / "music").is_dir():
-                    local_tracks = list((BASE_DIR / "music").rglob("*.mp3"))
+                    local_tracks = [
+                        p for p in (BASE_DIR / "music").rglob("*") if p.is_file() and p.suffix.lower() in audio_exts
+                    ]
                 music_file = random.choice(local_tracks) if local_tracks else None
 
             use_remotion = (
