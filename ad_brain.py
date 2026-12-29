@@ -9,7 +9,14 @@ from typing import Any
 
 BRAIN_PATH = Path(__file__).resolve().parent / "ad_brain.json"
 DEFAULT_ANGLES = ("crash", "ghosted", "clock")
-DEFAULT_STYLES = ("vector_burst", "native_raw", "fast_montage", "story_hook")
+DEFAULT_STYLES = (
+    "vector_burst",
+    "native_raw",
+    "fast_montage",
+    "story_hook",
+    "split_showcase",
+    "meme_interrupt",
+)
 
 
 def load_ad_brain(path: Path = BRAIN_PATH) -> dict[str, Any]:
@@ -17,13 +24,17 @@ def load_ad_brain(path: Path = BRAIN_PATH) -> dict[str, Any]:
         return {
             "angle_scores": {a: 1.0 for a in DEFAULT_ANGLES},
             "style_scores": {s: 1.0 for s in DEFAULT_STYLES},
+            "used_scripts": [],
             "ads": [],
         }
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, dict):
             data.setdefault("angle_scores", {a: 1.0 for a in DEFAULT_ANGLES})
-            data.setdefault("style_scores", {s: 1.0 for s in DEFAULT_STYLES})
+            style_scores = data.setdefault("style_scores", {})
+            for s in DEFAULT_STYLES:
+                style_scores.setdefault(s, 1.0)
+            data.setdefault("used_scripts", [])
             data.setdefault("ads", [])
             return data
     except (OSError, json.JSONDecodeError):
@@ -31,6 +42,7 @@ def load_ad_brain(path: Path = BRAIN_PATH) -> dict[str, Any]:
     return {
         "angle_scores": {a: 1.0 for a in DEFAULT_ANGLES},
         "style_scores": {s: 1.0 for s in DEFAULT_STYLES},
+        "used_scripts": [],
         "ads": [],
     }
 
@@ -38,6 +50,7 @@ def load_ad_brain(path: Path = BRAIN_PATH) -> dict[str, Any]:
 def save_ad_brain(data: dict[str, Any], path: Path = BRAIN_PATH) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     data["ads"] = list(data.get("ads") or [])[-100:]
+    data["used_scripts"] = list(data.get("used_scripts") or [])[-250:]
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
@@ -83,12 +96,41 @@ def pick_winning_style(
     candidates: tuple[str, ...] = DEFAULT_STYLES,
     rng: random.Random | None = None,
 ) -> str:
-    """Exploit top-converting visual editing style 80% of the time, explore 20%."""
+    """Exploit top-converting visual editing style 65% of the time, explore 35% to keep evolving."""
     r = rng or random.Random()
     scores = dict(brain.get("style_scores") or {})
-    if r.random() < 0.20 or not scores:
+    if r.random() < 0.35 or not scores:
         return r.choice(candidates)
     return max(candidates, key=lambda s: float(scores.get(s, 1.0)))
+
+
+def _norm_script(text: str) -> str:
+    return " ".join("".join(ch for ch in (text or "").lower() if ch.isalnum() or ch.isspace()).split())
+
+
+def is_script_duplicate(brain: dict[str, Any], script: str) -> bool:
+    """Return True if script matches or heavily overlaps any previously cooked script."""
+    norm = _norm_script(script)
+    if not norm:
+        return True
+    used = [_norm_script(s) for s in (brain.get("used_scripts") or []) if _norm_script(s)]
+    if norm in used:
+        return True
+    words = set(norm.split())
+    if len(words) >= 6:
+        for prev in used[-60:]:
+            pwords = set(prev.split())
+            if pwords and (len(words & pwords) / max(len(words), len(pwords))) >= 0.80:
+                return True
+    return False
+
+
+def record_used_script(brain: dict[str, Any], script: str) -> None:
+    """Persist script so it is never reused for another video."""
+    used = list(brain.get("used_scripts") or [])
+    if script and script not in used:
+        used.append(script)
+    brain["used_scripts"] = used[-250:]
 
 
 def record_ad_outcome(

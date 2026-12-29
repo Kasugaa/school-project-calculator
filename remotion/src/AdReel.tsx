@@ -21,7 +21,7 @@ export interface WordTiming {
 export interface AdReelProps {
   productClips: string[];
   reactionClips: string[];
-  layoutStyle?: "vector_burst" | "native_raw" | "fast_montage" | "story_hook";
+  layoutStyle?: "vector_burst" | "native_raw" | "fast_montage" | "story_hook" | "split_showcase" | "meme_interrupt";
   svgType?: "crash" | "ghosted" | "clock";
   captions: WordTiming[];
   hookLine?: string;
@@ -430,6 +430,98 @@ export const AdReel: React.FC<AdReelProps> = ({
           <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.28)" }}>
             <div style={{ fontSize: 76, fontWeight: 900, color: "#FFFFFF", textAlign: "center", textShadow: "0 6px 24px rgba(0,0,0,0.98)" }}>
               Comment <span style={{ color: "#FFD60A" }}>&ldquo;{ctaKeyword.toUpperCase()}&rdquo;</span>
+            </div>
+          </AbsoluteFill>
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  // Style B2: split_showcase (2026 IG clean dark header + crisp framed 3D showcase + audio bars)
+  if (layoutStyle === "split_showcase") {
+    const cutFrames = Math.max(24, Math.round(fps * 1.15));
+    const count = Math.max(1, Math.ceil(durationInFrames / cutFrames));
+    const ctaStart = Math.max(fps * 3, durationInFrames - Math.round(fps * 2.6));
+    const revealFrame = Math.min(ctaStart - 15, Math.round(fps * 2.0));
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#0a0a0c", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
+        {musicFile ? <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.18 : 0.82} loop /> : null}
+        {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
+        {sfxHook ? <Sequence from={0} durationInFrames={Math.min(60, durationInFrames)}><Audio src={staticFile(sfxHook)} volume={0.50} /></Sequence> : null}
+        {sfxReveal && revealFrame > 0 ? <Sequence from={revealFrame} durationInFrames={Math.min(60, durationInFrames - revealFrame)}><Audio src={staticFile(sfxReveal)} volume={0.48} /></Sequence> : null}
+        {sfxCta ? <Sequence from={ctaStart} durationInFrames={Math.min(60, durationInFrames - ctaStart)}><Audio src={staticFile(sfxCta)} volume={0.52} /></Sequence> : null}
+        {Array.from({ length: count }).map((_, idx) => {
+          const from = idx * cutFrames;
+          const dur = Math.min(cutFrames, durationInFrames - from);
+          if (dur <= 0 || pClips.length === 0) return null;
+          return (
+            <Sequence key={idx} from={from} durationInFrames={dur}>
+              <ChaoticClipScene srcName={pClips[idx % pClips.length]} whipDir={idx % 2 === 0 ? 1 : -1} clearProduct />
+            </Sequence>
+          );
+        })}
+        {/* Top IG-native headline card */}
+        <AbsoluteFill style={{ paddingTop: 155, paddingLeft: 70, paddingRight: 130, alignItems: "center", pointerEvents: "none" }}>
+          <div style={{ backgroundColor: "rgba(15,15,20,0.86)", border: `2px solid ${pal.accent}`, borderRadius: 20, padding: "14px 24px", textAlign: "center" }}>
+            <div style={{ fontSize: 38, fontWeight: 900, color: "#FFFFFF", lineHeight: 1.15 }}>
+              {hookLine || ctaKeyword.toUpperCase()}
+            </div>
+            <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 10, height: 18, alignItems: "flex-end" }}>
+              {Array.from({ length: 12 }).map((_, bi) => {
+                const h = 4 + Math.abs(Math.sin(frame * 0.35 + bi * 0.9)) * 14;
+                return <div key={bi} style={{ width: 5, height: h, borderRadius: 3, backgroundColor: pal.accent }} />;
+              })}
+            </div>
+          </div>
+        </AbsoluteFill>
+        <WordSyncedCaptions captions={captions} accent={pal.accent} secondary="#000000" stopAtSec={ctaStart / fps} />
+        <Sequence from={ctaStart} durationInFrames={durationInFrames - ctaStart}>
+          <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.34)" }}>
+            <div style={{ fontSize: 78, fontWeight: 900, color: "#FFFFFF", textAlign: "center", textShadow: "0 6px 24px rgba(0,0,0,0.98)" }}>
+              Comment <span style={{ color: pal.accent }}>&ldquo;{ctaKeyword.toUpperCase()}&rdquo;</span>
+            </div>
+          </AbsoluteFill>
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  // Style B3: meme_interrupt (1.2s product hook -> 1.8s meme reaction interrupt -> crisp 3D showcase + CTA)
+  if (layoutStyle === "meme_interrupt") {
+    const tMeme = Math.round(fps * 1.2);
+    const tShow = Math.round(fps * 3.0);
+    const ctaStart = Math.max(tShow + fps * 2, durationInFrames - Math.round(fps * 2.6));
+    const showCount = Math.max(1, Math.ceil((ctaStart - tShow) / Math.round(fps * 1.15)));
+    const showStep = Math.floor((ctaStart - tShow) / showCount);
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#09090b", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
+        {musicFile ? <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.16 : 0.80} loop /> : null}
+        {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
+        {sfxHook ? <Sequence from={tMeme} durationInFrames={Math.min(60, durationInFrames - tMeme)}><Audio src={staticFile(sfxHook)} volume={0.58} /></Sequence> : null}
+        {sfxReveal ? <Sequence from={tShow} durationInFrames={Math.min(60, durationInFrames - tShow)}><Audio src={staticFile(sfxReveal)} volume={0.52} /></Sequence> : null}
+        {sfxCta ? <Sequence from={ctaStart} durationInFrames={Math.min(60, durationInFrames - ctaStart)}><Audio src={staticFile(sfxCta)} volume={0.55} /></Sequence> : null}
+        <Sequence from={0} durationInFrames={tMeme}>
+          {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[0]} whipDir={1} clearProduct /> : null}
+        </Sequence>
+        <Sequence from={tMeme} durationInFrames={tShow - tMeme}>
+          {rClips.length > 0 ? <ChaoticClipScene srcName={rClips[0]} whipDir={-1} /> : null}
+        </Sequence>
+        {Array.from({ length: showCount }).map((_, idx) => {
+          const from = tShow + idx * showStep;
+          const dur = idx === showCount - 1 ? ctaStart - from : showStep;
+          if (dur <= 0 || pClips.length === 0) return null;
+          return (
+            <Sequence key={idx} from={from} durationInFrames={dur}>
+              <ChaoticClipScene srcName={pClips[(1 + idx) % pClips.length]} whipDir={0} clearProduct />
+            </Sequence>
+          );
+        })}
+        <WordSyncedCaptions captions={captions} accent={pal.accent} secondary={pal.secondary} stopAtSec={ctaStart / fps} />
+        <Sequence from={ctaStart} durationInFrames={durationInFrames - ctaStart}>
+          {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[(1 + showCount) % pClips.length]} whipDir={1} clearProduct /> : null}
+          <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.32)" }}>
+            <div style={{ fontSize: 80, fontWeight: 900, color: pal.accent, textAlign: "center", textShadow: `4px 4px 0 ${pal.secondary}, 0 6px 24px rgba(0,0,0,0.98)` }}>
+              COMMENT &ldquo;{ctaKeyword.toUpperCase()}&rdquo;
             </div>
           </AbsoluteFill>
         </Sequence>

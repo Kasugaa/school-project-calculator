@@ -24,7 +24,14 @@ PRODUCTS_PATH = BASE_DIR / "products.json"
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from ad_brain import load_ad_brain, pick_winning_angle, pick_winning_style  # noqa: E402
+from ad_brain import (  # noqa: E402
+    is_script_duplicate,
+    load_ad_brain,
+    pick_winning_angle,
+    pick_winning_style,
+    record_used_script,
+    save_ad_brain,
+)
 
 VOICES = (
     "en-US-BrianMultilingualNeural",
@@ -133,19 +140,62 @@ def fetch_live_trends(max_items: int = 8) -> list[str]:
     return topics[:max_items]
 
 
+def _build_unique_fallback_script(
+    product_key: str,
+    product_cfg: dict[str, Any],
+    brain: dict[str, Any] | None,
+) -> str:
+    """Compose a fresh, never-repeated fallback script when Gemini is unavailable or duplicates."""
+    cta_kw = product_cfg["cta_keyword"]
+    formats = product_cfg["formats"]
+    highlights = list(product_cfg.get("highlights") or [product_cfg["name"]])
+    hooks = [
+        "Client asked for this by tomorrow morning.",
+        "Still building every asset from zero at 2 AM?",
+        "Stop losing half your week on repetitive modeling.",
+        "Here is how indie devs ship scenes twice as fast.",
+        "Nobody tells beginners you can skip forty hours of setup.",
+        "Watch how fast a blank scene turns playable.",
+        "Stop fighting broken geometry when you should be shipping.",
+    ]
+    ctas = [
+        f"Comment {cta_kw} to get the link.",
+        f"Comment {cta_kw} and I will send the link.",
+        f"Drop {cta_kw} in the comments for the link.",
+        f"Comment {cta_kw} for direct access.",
+    ]
+    pool = list(FALLBACK_SCRIPTS.get(product_key) or [])
+    for candidate in pool:
+        if not (brain and is_script_duplicate(brain, candidate)):
+            return candidate
+    random.shuffle(hooks)
+    random.shuffle(highlights)
+    random.shuffle(ctas)
+    for h in hooks:
+        for hl in highlights:
+            for c in ctas:
+                cand = _strip_prices(f"{h} {hl} ready for {formats}. {c}")
+                if not (brain and is_script_duplicate(brain, cand)):
+                    return cand
+    return _strip_prices(f"{random.choice(hooks)} {highlights[0]} for {formats}. {random.choice(ctas)}")
+
+
 def generate_ad_script(
     product_key: str,
     product_cfg: dict[str, Any],
     angle: str = "pain_point",
     gemini_api_key: str = "",
     trends: list[str] | None = None,
+    brain: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
-    """Return (script_text, source) using Gemini free tier with live trends + fallback."""
+    """Return (script_text, source) using Gemini free tier with strict no-repeat + fallback."""
     name = product_cfg["name"]
     cta_kw = product_cfg["cta_keyword"]
     formats = product_cfg["formats"]
     highlights = "; ".join(product_cfg.get("highlights") or [])
     trend_block = "\n".join(f"- {t}" for t in (trends or [])[:5])
+    recent_used = list((brain or {}).get("used_scripts") or [])[-8:]
+    avoid_block = "\n".join(f"- {s[:90]}" for s in recent_used)
 
     if gemini_api_key:
         prompt = (
@@ -156,6 +206,7 @@ def generate_ad_script(
             f"Key facts: {highlights}\n"
             f"Hook angle: {angle}\n"
             + (f"Current Instagram Reels trends today (ride the vibe if relevant):\n{trend_block}\n" if trend_block else "")
+            + (f"STRICT DO NOT REPEAT — never reuse or paraphrase these recent scripts:\n{avoid_block}\n" if avoid_block else "")
             + f"Rules:\n"
             f"- Use SIMPLE, everyday IG Reels language (POV, relatable dev struggle, curiosity, or flex).\n"
             f"- Sound like a real creator talking to a friend, NOT an ad or infomercial.\n"
@@ -173,7 +224,7 @@ def generate_ad_script(
             )
             payload = {
                 "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.85, "maxOutputTokens": 512},
+                "generationConfig": {"temperature": 0.95, "maxOutputTokens": 512},
             }
             req = urllib.request.Request(
                 url,
@@ -192,18 +243,16 @@ def generate_ad_script(
                 )
                 script = _strip_prices(str(cand).replace('"', "").strip())
                 if (
-                    len(script.split()) >= 18
+                    len(script.split()) >= 14
                     and cta_kw.lower() in script.lower()
-                    and not re.search(r"\b(ai|artificial intelligence)\b", script, re.I)
+                    and not re.search(r"\b(ai|artificial intelligence|sale|discount)\b", script, re.I)
+                    and not (brain and is_script_duplicate(brain, script))
                 ):
                     return script, model
             except (urllib.error.URLError, urllib.error.HTTPError, KeyError, json.JSONDecodeError):
                 continue
 
-    pool = FALLBACK_SCRIPTS.get(product_key) or [
-        f"Save hours in {formats} with {name}. Comment {cta_kw} and I'll DM you the link."
-    ]
-    return random.choice(pool), "fallback_template"
+    return _build_unique_fallback_script(product_key, product_cfg, brain), "fallback_template"
 
 
 def _fmt_ass_time(seconds: float) -> str:
@@ -931,6 +980,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Skip Google Drive upload")
     parser.add_argument("--no-voice", action="store_true", help="Skip voiceover (visual + captions + music only)")
     parser.add_argument("--renderer", default="auto", choices=["auto", "remotion", "ffmpeg"])
+    parser.add_argument("--account", default="", help="Optional account slug so each account gets a unique file")
     args = parser.parse_args()
 
     products = load_products()
@@ -964,7 +1014,11 @@ def main() -> int:
         angle = pick_winning_angle(ad_brain)
         layout_style = pick_winning_style(ad_brain)
         voice = args.voice.strip() or random.choice(VOICES)
-        script, script_src = generate_ad_script(pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends)
+        script, script_src = generate_ad_script(
+            pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends, brain=ad_brain,
+        )
+        record_used_script(ad_brain, script)
+        save_ad_brain(ad_brain)
         print(f"[ad_studio:{pkey}] style={layout_style} angle={angle} voice={voice} src={script_src}\n  script: {script}")
 
         with tempfile.TemporaryDirectory() as work_dir:
@@ -990,10 +1044,12 @@ def main() -> int:
                 if len(clips) < 4:
                     clips.extend(_fetch_itch_media(str(pcfg.get("itch_url") or ""), wdir))
 
+            acc_slug = re.sub(r"[^a-z0-9]+", "_", args.account.strip().lower()).strip("_")
+            stem = f"{pkey}_{acc_slug}_{ts}" if acc_slug else f"{pkey}_{ts}"
             mp3_path = wdir / f"{pkey}.mp3"
             ass_path = wdir / f"{pkey}.ass"
-            out_mp4 = out_dir / f"{pkey}_{ts}.mp4"
-            meta_json = out_dir / f"{pkey}_{ts}.json"
+            out_mp4 = out_dir / f"{stem}.mp4"
+            meta_json = out_dir / f"{stem}.json"
 
             if not clips:
                 print(f"[ad_studio:{pkey}] No raw clips found (set --clips-dir or RAW_CLIPS_FOLDER_ID); skipping render.")
