@@ -43,27 +43,27 @@ ANGLES = (
 
 FALLBACK_SCRIPTS: dict[str, list[str]] = {
     "props": [
-        "Stop spending thirty hours modeling simple props from scratch. You get over one hundred seventy game-ready props you can drop straight into Blender, Unity, or Godot today. The sale ends soon. Comment PROPS to get the link.",
-        "Why waste a whole week making crates and street signs by hand? Grab over one hundred seventy props ready for Blender, Unity, and Godot right now. The sale ends soon. Comment PROPS for the link.",
+        "Stop spending thirty hours modeling simple props from scratch. You get over one hundred seventy FBX props that work in any 3D software today. The sale ends soon. Comment PROPS to get the link.",
+        "Why waste a whole week making crates and street signs by hand? Grab over one hundred seventy FBX props ready for any 3D software right now. The sale ends soon. Comment PROPS for the link.",
     ],
     "su3yaki": [
-        "Stop fighting thirty shader nodes just to get a real PS1 look. Drop any 3D model or Blender animation into SU3YAKI and export in one click. The sale ends soon. Comment PS1 to get the link.",
+        "Stop fighting thirty shader nodes just to get a real PS1 look. Drop any 3D model or animation into SU3YAKI and export in one click. The sale ends soon. Comment PS1 to get the link.",
     ],
     "anime": [
         "Stop spending weeks trying to rig one anime character from scratch. Grab over one hundred fifty game-ready, animation-ready 3D anime characters for Blender and Unity right now. The sale ends soon. Comment ANIME to get the link.",
         "Why waste forty hours fixing broken weights on one model? Grab over one hundred fifty ready-to-animate 3D anime characters for Blender and Unity today. The sale ends soon. Comment ANIME for the link.",
     ],
     "buildings_45": [
-        "Stop wasting weeks building one street at a time. Drop forty five plus game-ready buildings and apartments straight into Blender, Unity, or Godot today. The sale ends soon. Comment 45 to get the link.",
+        "Stop wasting weeks building one street at a time. Drop forty five plus FBX buildings and apartments into any 3D software today. The sale ends soon. Comment 45 to get the link.",
     ],
     "buildings_50": [
-        "Why spend months modeling empty horror streets? Grab fifty plus abandoned buildings ready to drop into Unity, Godot, or Blender right now. The sale ends soon. Comment 50 to get the link.",
+        "Why spend months modeling empty horror streets? Grab fifty plus abandoned FBX buildings that work in any 3D software right now. The sale ends soon. Comment 50 to get the link.",
     ],
     "interior": [
-        "Stop modeling every hallway and room by hand. Snap together Modular Interiors Volume Zero in Blender, Unity, or Godot in minutes. The sale ends soon. Comment INTERIOR to get the link.",
+        "Stop modeling every hallway and room by hand. Snap together Modular Interiors Volume Zero in any 3D software in minutes. The sale ends soon. Comment INTERIOR to get the link.",
     ],
     "japanese": [
-        "Why spend days modeling Japanese rooftops by hand? Grab thirty plus Japanese houses and apartments ready for Blender, Unity, and Godot today. The sale ends soon. Comment JAPANESE to get the link.",
+        "Why spend days modeling Japanese rooftops by hand? Grab thirty plus Japanese FBX houses and apartments ready for any 3D software today. The sale ends soon. Comment JAPANESE to get the link.",
     ],
 }
 
@@ -689,28 +689,28 @@ KINETIC_COPY: dict[str, dict[str, Any]] = {
         "beat1Text": "EMPTY GAME MAP?",
         "beat2Text": "30 HOURS FOR 5 PROPS?",
         "beat3Text": "DEADLINE IS TOMORROW",
-        "beat4Text": "170+ PROPS READY TO DROP IN",
+        "beat4Text": "170+ FBX PROPS • ANY 3D APP",
     },
     "buildings_50": {
         "svgType": "clock",
         "beat1Text": "STILL MODELING STREETS?",
         "beat2Text": "EMPTY MAP = BORING GAME",
         "beat3Text": "MONTHS OF WORK WASTED",
-        "beat4Text": "50+ ABANDONED BUILDINGS READY",
+        "beat4Text": "50+ BUILDINGS • ANY 3D APP",
     },
     "buildings_45": {
         "svgType": "ghosted",
         "beat1Text": "NEED A FULL TOWN FAST?",
         "beat2Text": "CUSTOM ART COSTS TOO MUCH",
         "beat3Text": "OR GET GHOSTED",
-        "beat4Text": "45+ BUILDINGS READY TO DROP IN",
+        "beat4Text": "45+ BUILDINGS • ANY 3D APP",
     },
     "japanese": {
         "svgType": "clock",
         "beat1Text": "DAYS ON ONE ROOFTOP?",
         "beat2Text": "STILL NOT EVEN HALF DONE",
         "beat3Text": "STOP WASTING WEEKS",
-        "beat4Text": "30+ JAPANESE HOUSES READY",
+        "beat4Text": "30+ JAPANESE HOUSES • ANY 3D APP",
     },
     "interior": {
         "svgType": "crash",
