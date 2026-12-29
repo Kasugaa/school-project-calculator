@@ -556,26 +556,25 @@ export const AdReel: React.FC<AdReelProps> = ({
       {sfxReveal ? <Sequence from={t3} durationInFrames={Math.min(60, durationInFrames - t3)}><Audio src={staticFile(sfxReveal)} volume={0.50} /></Sequence> : null}
       {sfxCta ? <Sequence from={t4} durationInFrames={Math.min(60, durationInFrames - t4)}><Audio src={staticFile(sfxCta)} volume={0.55} /></Sequence> : null}
 
-      {/* Beat 1 (0 - 1.5s): Explosive Vector Hook + Quick Product Flash */}
+      {/* Beat 1 (0 - 1.5s): Clean Opening 3D Hook */}
       <Sequence from={0} durationInFrames={t1}>
-        {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[0]} whipDir={1} /> : null}
-        <ComicBurstHook accent={pal.accent} secondary={pal.secondary} />
+        {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[0]} whipDir={1} clearProduct /> : null}
       </Sequence>
 
-      {/* Beat 2 (1.5s - 4.0s): Curated Reaction Clip / Comedy */}
+      {/* Beat 2 (1.5s - 4.0s): Reaction Clip or Second 3D Angle */}
       <Sequence from={t1} durationInFrames={t2 - t1}>
         {rClips.length > 0 ? (
           <ChaoticClipScene
             srcName={reactionClips.length > 0 ? rClips[0] : pClips[1 % pClips.length]}
             whipDir={-1}
+            clearProduct={reactionClips.length === 0}
           />
         ) : null}
       </Sequence>
 
-      {/* Beat 3 (4.0s - 6.0s): Dramatic Vector Reveal */}
+      {/* Beat 3 (4.0s - 6.0s): Clean 3D Showcase Cut */}
       <Sequence from={t2} durationInFrames={t3 - t2}>
-        {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[2 % pClips.length]} whipDir={1} /> : null}
-        <DramaticRevealOverlay kind={svgType} accent={pal.accent} secondary={pal.secondary} />
+        {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[2 % pClips.length]} whipDir={1} clearProduct /> : null}
       </Sequence>
 
       {/* Beat 4 (6.0s - 10.5s): Clear Full-Screen 3D Product Showcase */}
@@ -593,9 +592,6 @@ export const AdReel: React.FC<AdReelProps> = ({
           </Sequence>
         );
       })}
-
-      {/* Continuous Moving Vector Backdrop */}
-      <MovingVectorBackdrop accent={pal.accent} secondary={pal.secondary} seed={variantSeed} />
 
       {/* Blender + Unity compatibility pill (anime ads only, Beats 4-5) */}
       {logoFiles.length > 0 ? (

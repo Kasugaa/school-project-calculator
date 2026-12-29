@@ -926,7 +926,7 @@ def render_video_remotion(
             shutil.copy2(src_c, public_dir / sfx_cta_name)
 
     copy_cfg = KINETIC_COPY.get(product_key, KINETIC_COPY["anime"])
-    chosen_style = layout_style or random.choice(("vector_burst", "native_raw", "fast_montage", "story_hook"))
+    chosen_style = layout_style or random.choice(("native_raw", "fast_montage", "story_hook", "split_showcase", "meme_interrupt"))
     props = {
         "productClips": staged_clips,
         "reactionClips": staged_reactions,

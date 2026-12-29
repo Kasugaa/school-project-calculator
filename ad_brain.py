@@ -10,7 +10,6 @@ from typing import Any
 BRAIN_PATH = Path(__file__).resolve().parent / "ad_brain.json"
 DEFAULT_ANGLES = ("crash", "ghosted", "clock")
 DEFAULT_STYLES = (
-    "vector_burst",
     "native_raw",
     "fast_montage",
     "story_hook",
