@@ -213,6 +213,69 @@ def build_ass_subtitles(
     return ass_path
 
 
+GEMINI_VOICES = ("Puck", "Charon", "Aoede", "Fenrir")
+
+
+def synthesize_gemini_tts(
+    text: str,
+    gemini_api_key: str,
+    mp3_path: Path,
+    voice_name: str = "",
+) -> bool:
+    """Synthesize natural creator voiceover via Google AI Studio (gemini-2.5-flash-preview-tts)."""
+    if not gemini_api_key:
+        return False
+    chosen_voice = voice_name or random.choice(GEMINI_VOICES)
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"gemini-2.5-flash-preview-tts:generateContent?key={gemini_api_key}"
+    )
+    prompt = f"Read this naturally in a casual, energetic indie game dev creator tone:\n{text}"
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": chosen_voice}}
+            },
+        },
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        b64_audio = (
+            data.get("candidates", [{}])[0]
+            .get("content", {})
+            .get("parts", [{}])[0]
+            .get("inlineData", {})
+            .get("data", "")
+        )
+        if not b64_audio:
+            return False
+        pcm_path = mp3_path.with_suffix(".pcm")
+        pcm_path.write_bytes(base64.b64decode(b64_audio))
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", str(pcm_path),
+                "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-c:a", "libmp3lame", "-b:a", "192k", str(mp3_path),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        pcm_path.unlink(missing_ok=True)
+        return mp3_path.exists() and mp3_path.stat().st_size > 1000
+    except Exception:
+        return False
+
+
 async def _synthesize_edge_tts_async(text: str, voice: str, mp3_path: Path) -> list[dict[str, Any]]:
     import edge_tts  # imported lazily so unit tests run without edge_tts installed
 
@@ -743,7 +806,7 @@ def main() -> int:
     parser.add_argument("--music-path", default="", help="Optional local background music file")
     parser.add_argument("--out-dir", default="out_ads", help="Output directory for rendered MP4s")
     parser.add_argument("--dry-run", action="store_true", help="Skip Google Drive upload")
-    parser.add_argument("--with-voice", action="store_true", help="Include TTS voiceover (default is Music + Kinetic Text)")
+    parser.add_argument("--no-voice", action="store_true", help="Skip voiceover (visual + captions + music only)")
     parser.add_argument("--renderer", default="auto", choices=["auto", "remotion", "ffmpeg"])
     args = parser.parse_args()
 
@@ -808,14 +871,17 @@ def main() -> int:
                 }, indent=2), encoding="utf-8")
                 continue
 
-            if args.with_voice:
-                timings = synthesize_voice_and_timings(script, voice, mp3_path)
-                dur = _probe_duration(mp3_path)
-                voice_input = mp3_path
-            else:
+            if args.no_voice:
                 dur = 13.5
                 timings = []
                 voice_input = None
+            else:
+                timings = []
+                used_gemini_voice = synthesize_gemini_tts(script, gemini_key, mp3_path)
+                if not used_gemini_voice:
+                    timings = synthesize_voice_and_timings(script, voice, mp3_path)
+                dur = _probe_duration(mp3_path)
+                voice_input = mp3_path
 
             music_file = Path(args.music_path) if args.music_path else (
                 _download_random_music(drive, music_folder, wdir) if (drive and music_folder) else None
@@ -823,7 +889,7 @@ def main() -> int:
             if not music_file:
                 local_music_dir = BASE_DIR / "music"
                 local_tracks = list(local_music_dir.glob("*.mp3")) if local_music_dir.is_dir() else []
-                music_file = random.choice(local_tracks) if local_tracks else _generate_ambient_beat_mp3(wdir / "beat.mp3", dur + 2.0)
+                music_file = random.choice(local_tracks) if local_tracks else None
 
             use_remotion = (
                 args.renderer == "remotion"

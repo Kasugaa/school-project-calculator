@@ -149,32 +149,28 @@ export const AdReel: React.FC<AdReelProps> = ({
       ) : null}
       {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
 
-      {/* Top Safe-Zone Hook OR Story-Skit Chat Bubbles */}
+      {/* Top Safe-Zone Native IG Text (clean white + gold text, no template boxes) */}
       <Sequence from={0} durationInFrames={bodyEnd}>
         <AbsoluteFill
           style={{
-            paddingTop: 185,
-            paddingLeft: 70,
-            paddingRight: 135,
+            paddingTop: 210,
+            paddingLeft: 80,
+            paddingRight: 140,
             alignItems: "center",
             justifyContent: "flex-start",
           }}
         >
           {adStyle === "skit" ? (
-            <div style={{ width: "100%", maxWidth: 840, display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ width: "100%", maxWidth: 840, display: "flex", flexDirection: "column", gap: 18 }}>
               <div
                 style={{
                   alignSelf: "flex-start",
-                  transform: `scale(${interpolate(hookPop, [0, 1], [0.85, 1])})`,
+                  transform: `scale(${interpolate(hookPop, [0, 1], [0.9, 1])})`,
                   opacity: hookPop,
-                  backgroundColor: "rgba(39, 39, 42, 0.94)",
-                  border: "2px solid rgba(255,255,255,0.18)",
                   color: "#FFFFFF",
-                  fontSize: 38,
+                  fontSize: 44,
                   fontWeight: 800,
-                  padding: "18px 26px",
-                  borderRadius: "22px 22px 22px 6px",
-                  boxShadow: "0 12px 30px rgba(0,0,0,0.7)",
+                  textShadow: "0 4px 16px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,1)",
                 }}
               >
                 {skitPrompt}
@@ -182,15 +178,13 @@ export const AdReel: React.FC<AdReelProps> = ({
               <div
                 style={{
                   alignSelf: "flex-end",
-                  transform: `scale(${interpolate(replyPop, [0, 1], [0.85, 1])})`,
+                  transform: `scale(${interpolate(replyPop, [0, 1], [0.9, 1])})`,
                   opacity: replyPop,
-                  backgroundColor: "#FFD60A",
-                  color: "#09090B",
-                  fontSize: 38,
+                  color: "#FFD60A",
+                  fontSize: 44,
                   fontWeight: 900,
-                  padding: "18px 26px",
-                  borderRadius: "22px 22px 6px 22px",
-                  boxShadow: "0 12px 30px rgba(0,0,0,0.7)",
+                  textAlign: "right",
+                  textShadow: "0 4px 16px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,1)",
                 }}
               >
                 {skitReply}
@@ -199,33 +193,29 @@ export const AdReel: React.FC<AdReelProps> = ({
           ) : (
             <div
               style={{
-                transform: `scale(${interpolate(hookPop, [0, 1], [0.82, 1])})`,
+                transform: `scale(${interpolate(hookPop, [0, 1], [0.88, 1])})`,
                 opacity: hookPop,
                 textAlign: "center",
               }}
             >
               <div
                 style={{
-                  fontSize: 54,
+                  fontSize: 52,
                   fontWeight: 900,
                   color: "#FFFFFF",
-                  letterSpacing: -1,
-                  textShadow: "0 6px 24px rgba(0,0,0,0.95)",
-                  marginBottom: 14,
+                  letterSpacing: -0.5,
+                  textShadow: "0 5px 18px rgba(0,0,0,0.95), 0 0 5px rgba(0,0,0,1)",
+                  marginBottom: 8,
                 }}
               >
                 {hookTop}
               </div>
               <div
                 style={{
-                  display: "inline-block",
-                  backgroundColor: "#FFD60A",
-                  color: "#09090B",
-                  fontSize: 52,
+                  fontSize: 56,
                   fontWeight: 900,
-                  padding: "12px 28px",
-                  borderRadius: 16,
-                  boxShadow: "0 10px 30px rgba(0,0,0,0.65)",
+                  color: "#FFD60A",
+                  textShadow: "0 5px 18px rgba(0,0,0,0.95), 0 0 5px rgba(0,0,0,1)",
                 }}
               >
                 {hookAccent}
@@ -247,50 +237,46 @@ export const AdReel: React.FC<AdReelProps> = ({
         );
       })}
 
-      {/* Held Dead-Center COMMENT "KEYWORD" Card (last 3.6s -> end) */}
+      {/* Held Dead-Center COMMENT "KEYWORD" Text (last 3.6s -> end) */}
       <Sequence from={bodyEnd} durationInFrames={durationInFrames - bodyEnd}>
         <AbsoluteFill
           style={{
             justifyContent: "center",
             alignItems: "center",
-            paddingLeft: 70,
-            paddingRight: 130,
-            backgroundColor: "rgba(0,0,0,0.35)",
+            paddingLeft: 80,
+            paddingRight: 140,
+            backgroundColor: "rgba(0,0,0,0.32)",
           }}
         >
           <div
             style={{
-              transform: `scale(${interpolate(ctaPop, [0, 1], [0.72, 1])})`,
+              transform: `scale(${interpolate(ctaPop, [0, 1], [0.82, 1])})`,
               opacity: ctaPop,
-              backgroundColor: "rgba(12, 12, 16, 0.92)",
-              border: "4px solid #FFD60A",
-              borderRadius: 28,
-              padding: "36px 48px",
               textAlign: "center",
-              boxShadow: "0 20px 60px rgba(0,0,0,0.85)",
             }}
           >
             <div
               style={{
-                fontSize: 34,
-                fontWeight: 700,
-                color: "#E4E4E7",
-                letterSpacing: 2,
-                marginBottom: 14,
-              }}
-            >
-              GET THE LINK IN YOUR DM
-            </div>
-            <div
-              style={{
-                fontSize: 78,
+                fontSize: 82,
                 fontWeight: 900,
                 color: "#FFD60A",
                 letterSpacing: 1,
                 lineHeight: 1.05,
+                textShadow: "0 6px 24px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,1)",
+                marginBottom: 12,
               }}
             >
               COMMENT &ldquo;{ctaKeyword.toUpperCase()}&rdquo;
+            </div>
+            <div
+              style={{
+                fontSize: 36,
+                fontWeight: 800,
+                color: "#FFFFFF",
+                textShadow: "0 4px 16px rgba(0,0,0,0.95)",
+              }}
+            >
+              to get the link in DM
             </div>
           </div>
         </AbsoluteFill>
@@ -308,24 +294,20 @@ const BeatPill: React.FC<{ text: string }> = ({ text }) => {
       style={{
         justifyContent: "flex-end",
         alignItems: "center",
-        paddingBottom: 520,
-        paddingLeft: 70,
-        paddingRight: 140,
+        paddingBottom: 540,
+        paddingLeft: 80,
+        paddingRight: 145,
       }}
     >
       <div
         style={{
-          transform: `translateY(${interpolate(pop, [0, 1], [28, 0])}px)`,
+          transform: `translateY(${interpolate(pop, [0, 1], [22, 0])}px)`,
           opacity: pop,
-          backgroundColor: "rgba(9, 9, 11, 0.86)",
-          border: "2px solid rgba(255,255,255,0.22)",
           color: "#FFFFFF",
-          fontSize: 40,
-          fontWeight: 800,
-          padding: "16px 30px",
-          borderRadius: 18,
+          fontSize: 42,
+          fontWeight: 900,
           textAlign: "center",
-          boxShadow: "0 12px 32px rgba(0,0,0,0.7)",
+          textShadow: "0 5px 18px rgba(0,0,0,0.98), 0 0 6px rgba(0,0,0,1)",
         }}
       >
         {text}
