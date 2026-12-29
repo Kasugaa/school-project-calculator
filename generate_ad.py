@@ -458,6 +458,16 @@ def _list_public_drive_folder(folder_id: str) -> tuple[list[dict[str, str]], lis
     return folders, files
 
 
+def _collect_public_drive_files(folder_id: str, max_depth: int = 2) -> list[dict[str, str]]:
+    """Recursively collect all files inside a public-link Drive folder and its subfolders."""
+    subfolders, files = _list_public_drive_folder(folder_id)
+    collected = list(files)
+    if max_depth > 0:
+        for sf in subfolders:
+            collected.extend(_collect_public_drive_files(sf["id"], max_depth=max_depth - 1))
+    return collected
+
+
 def _download_public_drive_clips(
     root_folder_id: str,
     product_key: str,
@@ -473,7 +483,7 @@ def _download_public_drive_clips(
     target_folder = _match_drive_subfolder(all_folders, product_key)
     if not target_folder:
         return []
-    _, files = _list_public_drive_folder(target_folder)
+    files = _collect_public_drive_files(target_folder, max_depth=2)
     valid_exts = {".mp4", ".mov", ".webm", ".mkv", ".gif", ".png", ".jpg", ".jpeg", ".webp"}
     media_files = [f for f in files if Path(f["name"]).suffix.lower() in valid_exts]
     random.shuffle(media_files)
@@ -553,8 +563,8 @@ def _download_random_music(drive: Any, music_folder_id: str, dest_dir: Path) -> 
 
 KINETIC_COPY: dict[str, dict[str, Any]] = {
     "anime": {
-        "hookTop": "2 WEEKS ON 1 MODEL?",
-        "hookAccent": "150+ READY TONIGHT",
+        "hookTop": "1 CUSTOM MODEL = $500+",
+        "hookAccent": "OR 150+ READY TONIGHT",
         "skitPrompt": "Client: Need 10 anime characters by Friday 💀",
         "skitReply": "Me dropping 150+ game-ready models in Blender:",
         "beats": [
@@ -564,7 +574,7 @@ KINETIC_COPY: dict[str, dict[str, Any]] = {
         ],
     },
     "props": {
-        "hookTop": "30 HOURS ON PROPS?",
+        "hookTop": "$1,000+ OF CUSTOM PROPS",
         "hookAccent": "170+ READY TONIGHT",
         "skitPrompt": "Me: Time to finish my game map tonight",
         "skitReply": "170+ game-ready props dropped in 30 seconds:",
@@ -575,7 +585,7 @@ KINETIC_COPY: dict[str, dict[str, Any]] = {
         ],
     },
     "buildings_50": {
-        "hookTop": "STILL MODELING STREETS?",
+        "hookTop": "$1,000+ OF CITY ART",
         "hookAccent": "50+ BUILDINGS READY",
         "skitPrompt": "Solo dev: How do I build a whole city in 1 night?",
         "skitReply": "50+ abandoned buildings snapped straight in:",
@@ -586,7 +596,7 @@ KINETIC_COPY: dict[str, dict[str, Any]] = {
         ],
     },
     "buildings_45": {
-        "hookTop": "EMPTY GAME TOWN?",
+        "hookTop": "$1,000+ OF TOWN ASSETS",
         "hookAccent": "45+ BUILDINGS READY",
         "skitPrompt": "Deadline in 2 days & the map is still empty",
         "skitReply": "45+ game-ready buildings & apartments:",
