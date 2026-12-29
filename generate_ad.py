@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -179,42 +180,44 @@ def _build_unique_fallback_script(
     return _strip_prices(f"{random.choice(hooks)} {highlights[0]} for {formats}. {random.choice(ctas)}")
 
 
-def generate_ad_script(
+def generate_ad_story(
     product_key: str,
     product_cfg: dict[str, Any],
     angle: str = "pain_point",
     gemini_api_key: str = "",
     trends: list[str] | None = None,
     brain: dict[str, Any] | None = None,
-) -> tuple[str, str]:
-    """Return (script_text, source) using Gemini free tier with strict no-repeat + fallback."""
+) -> tuple[str, list[str], str]:
+    """Return (script_text, gif_queries_per_beat, source) building indirect demand via 3 story beats."""
     name = product_cfg["name"]
     cta_kw = product_cfg["cta_keyword"]
     formats = product_cfg["formats"]
     highlights = "; ".join(product_cfg.get("highlights") or [])
-    trend_block = "\n".join(f"- {t}" for t in (trends or [])[:5])
+    trend_block = "\n".join(f"- {t}" for t in (trends or [])[:4])
     recent_used = list((brain or {}).get("used_scripts") or [])[-8:]
     avoid_block = "\n".join(f"- {s[:90]}" for s in recent_used)
 
     if gemini_api_key:
         prompt = (
-            f"Write ONE tight 10-to-12 second vertical Instagram Reel story script (22-34 words max) "
-            f"that smoothly turns an indie game dev's frustration into wanting this asset pack.\n"
-            f"Product: {name}\n"
+            f"Write a 12-to-14 second vertical Instagram Reel story (26-38 words total) that makes an indie game dev "
+            f"DEMAND this solution naturally before the product is even revealed.\n"
+            f"Product (reveal ONLY in the solution line): {name}\n"
             f"Compatibility: {formats}\n"
-            f"Key facts: {highlights}\n"
-            f"Story angle: {angle}\n"
-            + (f"Relatable gamedev story themes:\n{trend_block}\n" if trend_block else "")
-            + (f"STRICT DO NOT REPEAT — never reuse or paraphrase these recent scripts:\n{avoid_block}\n" if avoid_block else "")
-            + f"Rules:\n"
-            f"- Tell a 3-beat micro-story: (1) relatable dev moment, (2) sharp turn/realization that pairs with a reaction GIF, (3) immediate product proof.\n"
-            f"- Sound like a real 2026 indie dev talking naturally. NEVER start with 'POV:' or 'Me when' or 2005 meme phrasing.\n"
-            f"- STRICT: NEVER mention 'sale', 'discount', 'limited time', or dollar prices.\n"
-            f"- STRICT: NEVER mention 'AI', 'artificial intelligence', or compare the assets to AI.\n"
-            f"- NEVER say 'we rigged' or imply we took someone else's models.\n"
-            f"- Do NOT use em-dashes, emojis, or hashtags.\n"
-            f"- End with: Comment {cta_kw} to get the link.\n"
-            f"- Output ONLY the spoken script text."
+            f"Facts: {highlights}\n"
+            f"Angle: {angle}\n"
+            + (f"Themes:\n{trend_block}\n" if trend_block else "")
+            + (f"STRICT DO NOT REPEAT these recent scripts:\n{avoid_block}\n" if avoid_block else "")
+            + f"Return ONLY valid JSON with this exact schema:\n"
+            f'{{"beat1": {{"line": "...", "gif_query": "2-3 word animated reaction gif search"}}, '
+            f'"beat2": {{"line": "...", "gif_query": "2-3 word animated reaction gif search"}}, '
+            f'"beat3": {{"line": "...", "gif_query": "2-3 word animated reaction gif search"}}, '
+            f'"solution": "... Comment {cta_kw} to get the link."}}\n'
+            f"Rules:\n"
+            f"- Beat 1: Specific late-night or weekend gamedev moment (NO 'POV:', NO 'Me when').\n"
+            f"- Beat 2: The frustrating wall that hits (modeling/rigging/empty level) before gameplay even starts.\n"
+            f"- Beat 3: Realization that makes the viewer want a shortcut right now (do NOT name the product yet).\n"
+            f"- Solution: Short reveal of {name} ({formats}) + Comment {cta_kw} to get the link.\n"
+            f"- STRICT: NEVER mention 'AI', 'artificial intelligence', 'sale', 'discount', 'POV', or dollar prices."
         )
         for model in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
             url = (
@@ -223,7 +226,11 @@ def generate_ad_script(
             )
             payload = {
                 "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.95, "maxOutputTokens": 512},
+                "generationConfig": {
+                    "temperature": 0.95,
+                    "maxOutputTokens": 512,
+                    "responseMimeType": "application/json",
+                },
             }
             req = urllib.request.Request(
                 url,
@@ -234,24 +241,52 @@ def generate_ad_script(
             try:
                 with urllib.request.urlopen(req, timeout=20) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
-                cand = (
+                raw_txt = (
                     data.get("candidates", [{}])[0]
                     .get("content", {})
                     .get("parts", [{}])[0]
                     .get("text", "")
                 )
-                script = _strip_prices(str(cand).replace('"', "").strip())
+                parsed = json.loads(str(raw_txt))
+                lines = [
+                    str((parsed.get("beat1") or {}).get("line") or "").strip(),
+                    str((parsed.get("beat2") or {}).get("line") or "").strip(),
+                    str((parsed.get("beat3") or {}).get("line") or "").strip(),
+                    str(parsed.get("solution") or "").strip(),
+                ]
+                queries = [
+                    str((parsed.get("beat1") or {}).get("gif_query") or "coding late night").strip(),
+                    str((parsed.get("beat2") or {}).get("gif_query") or "frustrated computer").strip(),
+                    str((parsed.get("beat3") or {}).get("gif_query") or "mind blown").strip(),
+                ]
+                script = _strip_prices(" ".join(l for l in lines if l).replace('"', ""))
                 if (
-                    len(script.split()) >= 14
+                    len(script.split()) >= 16
                     and cta_kw.lower() in script.lower()
                     and not re.search(r"\b(ai|artificial intelligence|sale|discount|pov)\b", script, re.I)
                     and not (brain and is_script_duplicate(brain, script))
                 ):
-                    return script, model
-            except (urllib.error.URLError, urllib.error.HTTPError, KeyError, json.JSONDecodeError):
+                    return script, queries, model
+            except (urllib.error.URLError, urllib.error.HTTPError, KeyError, json.JSONDecodeError, TypeError):
                 continue
 
-    return _build_unique_fallback_script(product_key, product_cfg, brain), "fallback_template"
+    fb_script = _build_unique_fallback_script(product_key, product_cfg, brain)
+    return fb_script, ["coding late night", "frustrated developer", "excited relief"], "fallback_template"
+
+
+def generate_ad_script(
+    product_key: str,
+    product_cfg: dict[str, Any],
+    angle: str = "pain_point",
+    gemini_api_key: str = "",
+    trends: list[str] | None = None,
+    brain: dict[str, Any] | None = None,
+) -> tuple[str, str]:
+    """Return (script_text, source) using 3-beat story generator + strict no-repeat fallback."""
+    script, _, src = generate_ad_story(
+        product_key, product_cfg, angle=angle, gemini_api_key=gemini_api_key, trends=trends, brain=brain,
+    )
+    return script, src
 
 
 def _fmt_ass_time(seconds: float) -> str:
@@ -962,6 +997,48 @@ def render_video_remotion(
     return out_mp4
 
 
+def _fetch_context_gifs(queries: list[str], out_dir: Path) -> list[Path]:
+    """Fetch per-beat animated GIF/MP4 clips from GIPHY or Tenor when API keys are set."""
+    giphy_key = os.getenv("GIPHY_API_KEY", "").strip()
+    tenor_key = os.getenv("TENOR_API_KEY", "").strip()
+    if not (giphy_key or tenor_key):
+        return []
+    out: list[Path] = []
+    for idx, q in enumerate(queries[:3]):
+        q_enc = urllib.parse.quote_plus(q)
+        media_url = ""
+        ext = ".mp4"
+        try:
+            if giphy_key:
+                api_url = f"https://api.giphy.com/v1/gifs/search?api_key={giphy_key}&q={q_enc}&limit=5&rating=pg-13"
+                data = json.loads(urllib.request.urlopen(api_url, timeout=10).read().decode("utf-8"))
+                items = data.get("data") or []
+                if items:
+                    pick = random.choice(items[:3])
+                    orig = (pick.get("images") or {}).get("original") or {}
+                    media_url = str(orig.get("mp4") or orig.get("url") or "").strip()
+                    ext = ".mp4" if orig.get("mp4") else ".gif"
+            elif tenor_key:
+                api_url = f"https://tenor.googleapis.com/v2/search?key={tenor_key}&q={q_enc}&limit=5&media_filter=mp4,gif"
+                data = json.loads(urllib.request.urlopen(api_url, timeout=10).read().decode("utf-8"))
+                results = data.get("results") or []
+                if results:
+                    pick = random.choice(results[:3])
+                    mf = pick.get("media_formats") or {}
+                    mp4_obj = mf.get("mp4") or mf.get("tinygif") or mf.get("gif") or {}
+                    media_url = str(mp4_obj.get("url") or "").strip()
+                    ext = ".mp4" if "mp4" in mf else ".gif"
+            if media_url:
+                dest = out_dir / f"ctx_gif_{idx}{ext}"
+                req = urllib.request.Request(media_url, headers={"User-Agent": "Mozilla/5.0"})
+                dest.write_bytes(urllib.request.urlopen(req, timeout=15).read())
+                if dest.exists() and dest.stat().st_size > 2000:
+                    out.append(dest)
+        except Exception:
+            continue
+    return out
+
+
 def _upload_to_drive(drive: Any, folder_id: str, file_path: Path, mime_type: str) -> str:
     from googleapiclient.http import MediaFileUpload
 
@@ -1016,16 +1093,16 @@ def main() -> int:
         style_candidates = KASUGA_RETRO_STYLES if pkey != "anime" else DEFAULT_STYLES
         layout_style = pick_winning_style(ad_brain, candidates=style_candidates)
         voice = args.voice.strip() or random.choice(VOICES)
-        script, script_src = generate_ad_script(
+        script, gif_queries, script_src = generate_ad_story(
             pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends, brain=ad_brain,
         )
         record_used_script(ad_brain, script)
         save_ad_brain(ad_brain)
-        print(f"[ad_studio:{pkey}] style={layout_style} angle={angle} voice={voice} src={script_src}\n  script: {script}")
+        print(f"[ad_studio:{pkey}] style={layout_style} angle={angle} voice={voice} src={script_src}\n  gif_queries: {gif_queries}\n  script: {script}")
 
         with tempfile.TemporaryDirectory() as work_dir:
             wdir = Path(work_dir)
-            reaction_clips: list[Path] = []
+            reaction_clips: list[Path] = _fetch_context_gifs(gif_queries, wdir)
             if args.clips_dir:
                 cdir = Path(args.clips_dir)
                 sub = cdir / pcfg.get("subfolder", "")
@@ -1039,7 +1116,8 @@ def main() -> int:
                     clips = _download_drive_clips(drive, raw_folder, pkey, wdir)
                 elif raw_folder:
                     clips = _download_public_drive_clips(raw_folder, pkey, wdir)
-                    reaction_clips = _download_public_reaction_clips(raw_folder, wdir)
+                    if len(reaction_clips) < 3:
+                        reaction_clips.extend(_download_public_reaction_clips(raw_folder, wdir))
                 else:
                     clips = []
                 if len(clips) < 4:

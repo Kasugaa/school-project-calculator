@@ -21,7 +21,7 @@ export interface WordTiming {
 export interface AdReelProps {
   productClips: string[];
   reactionClips: string[];
-  layoutStyle?: "vector_burst" | "native_raw" | "fast_montage" | "story_hook" | "split_showcase" | "meme_interrupt" | "ps1_retro";
+  layoutStyle?: "vector_burst" | "native_raw" | "fast_montage" | "story_hook" | "split_showcase" | "meme_interrupt" | "ps1_retro" | "story_gif_arc";
   svgType?: "crash" | "ghosted" | "clock";
   captions: WordTiming[];
   hookLine?: string;
@@ -527,6 +527,60 @@ export const AdReel: React.FC<AdReelProps> = ({
           <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.32)" }}>
             <div style={{ fontSize: 80, fontWeight: 900, color: pal.accent, textAlign: "center", textShadow: `4px 4px 0 ${pal.secondary}, 0 6px 24px rgba(0,0,0,0.98)` }}>
               COMMENT &ldquo;{ctaKeyword.toUpperCase()}&rdquo;
+            </div>
+          </AbsoluteFill>
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  // Style E: story_gif_arc (3-beat animated GIF story that builds indirect demand -> 3D product solution -> CTA)
+  if (layoutStyle === "story_gif_arc") {
+    const ctaStart = Math.max(fps * 4, durationInFrames - Math.round(fps * 2.6));
+    const solStart = Math.round(ctaStart * 0.56);
+    const beatFrames = Math.max(24, Math.floor(solStart / 3));
+    const solCount = Math.max(1, Math.ceil((ctaStart - solStart) / Math.round(fps * 1.15)));
+    const solStep = Math.floor((ctaStart - solStart) / solCount);
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#09090b", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
+        {musicFile ? <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.16 : 0.80} loop /> : null}
+        {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
+        {sfxHook ? <Sequence from={0} durationInFrames={Math.min(60, durationInFrames)}><Audio src={staticFile(sfxHook)} volume={0.45} /></Sequence> : null}
+        {sfxReveal ? <Sequence from={solStart} durationInFrames={Math.min(60, durationInFrames - solStart)}><Audio src={staticFile(sfxReveal)} volume={0.52} /></Sequence> : null}
+        {sfxCta ? <Sequence from={ctaStart} durationInFrames={Math.min(60, durationInFrames - ctaStart)}><Audio src={staticFile(sfxCta)} volume={0.52} /></Sequence> : null}
+
+        {/* Beats 1-3: Context-matched animated GIFs telling the relatable dev story */}
+        {[0, 1, 2].map((bi) => {
+          const from = bi * beatFrames;
+          const dur = bi === 2 ? solStart - from : beatFrames;
+          if (dur <= 0) return null;
+          const srcName = rClips[bi % rClips.length];
+          return (
+            <Sequence key={`g${bi}`} from={from} durationInFrames={dur}>
+              <ChaoticClipScene srcName={srcName} whipDir={bi % 2 === 0 ? 1 : -1} />
+            </Sequence>
+          );
+        })}
+
+        {/* Beat 4: Full-screen 3D product clips as the solution */}
+        {Array.from({ length: solCount }).map((_, idx) => {
+          const from = solStart + idx * solStep;
+          const dur = idx === solCount - 1 ? ctaStart - from : solStep;
+          if (dur <= 0 || pClips.length === 0) return null;
+          return (
+            <Sequence key={`p${idx}`} from={from} durationInFrames={dur}>
+              <ChaoticClipScene srcName={pClips[idx % pClips.length]} whipDir={0} clearProduct />
+            </Sequence>
+          );
+        })}
+
+        <WordSyncedCaptions captions={captions} accent={pal.accent} secondary="#000000" stopAtSec={ctaStart / fps} />
+
+        <Sequence from={ctaStart} durationInFrames={durationInFrames - ctaStart}>
+          {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[solCount % pClips.length]} whipDir={1} clearProduct /> : null}
+          <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.34)" }}>
+            <div style={{ fontSize: 78, fontWeight: 900, color: "#FFFFFF", textAlign: "center", textShadow: "0 6px 24px rgba(0,0,0,0.98)" }}>
+              Comment <span style={{ color: pal.accent }}>&ldquo;{ctaKeyword.toUpperCase()}&rdquo;</span>
             </div>
           </AbsoluteFill>
         </Sequence>
