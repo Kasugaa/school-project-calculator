@@ -32,11 +32,12 @@ jobs:
       - name: Install FFmpeg, fonts, Chromium deps, and Python/Node dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-montserrat libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-montserrat unzip libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
           pip install -r requirements.txt
-          mkdir -p models
+          mkdir -p models music
           curl -sL -o models/kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
           curl -sL -o models/voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          curl -sL -o openlofi.zip https://github.com/btahir/open-lofi/releases/latest/download/openlofi.zip && unzip -q -o openlofi.zip -d music && rm -f openlofi.zip
           cd remotion && npm install && cd ..
 
       - name: Render ad videos

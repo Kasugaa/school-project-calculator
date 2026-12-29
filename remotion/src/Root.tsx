@@ -3,21 +3,16 @@ import { Composition } from "remotion";
 import { AdReel, AdReelProps } from "./AdReel";
 
 const defaultProps: AdReelProps = {
-  clips: [],
-  adStyle: "hook",
-  hookTop: "2 WEEKS ON 1 MODEL?",
-  hookAccent: "150+ READY TONIGHT",
-  skitPrompt: "Client: Need 10 anime characters by Friday 💀",
-  skitReply: "Me dropping 150+ game-ready models into Blender:",
-  beats: [
-    "GAME-READY • ANIMATION-READY",
-    "BLENDER & UNITY • GRAB & DROP",
-    "SHIP YOUR GAME OR FILM FASTER",
-  ],
+  productClips: [],
+  reactionClips: [],
+  svgType: "crash",
+  captions: [],
   ctaKeyword: "ANIME",
+  urgencyText: "SALE ENDS SOON",
   musicFile: "",
   voiceFile: "",
-  durationSec: 13.5,
+  durationSec: 14.0,
+  variantSeed: 0,
 };
 
 export const RemotionRoot: React.FC = () => {
@@ -31,7 +26,7 @@ export const RemotionRoot: React.FC = () => {
       height={1920}
       defaultProps={defaultProps}
       calculateMetadata={({ props }) => {
-        const dur = Math.max(8, Math.min(25, props.durationSec || 13.5));
+        const dur = Math.max(9, Math.min(28, props.durationSec || 14.0));
         return {
           durationInFrames: Math.round(dur * 30),
           fps: 30,

@@ -12,306 +12,460 @@ import {
   useVideoConfig,
 } from "remotion";
 
+export interface WordTiming {
+  word: string;
+  start: number;
+  end: number;
+}
+
 export interface AdReelProps {
-  clips: string[];
-  adStyle?: "hook" | "skit";
-  hookTop: string;
-  hookAccent: string;
-  skitPrompt?: string;
-  skitReply?: string;
-  beats: string[];
+  productClips: string[];
+  reactionClips: string[];
+  svgType?: "crash" | "ghosted" | "clock";
+  captions: WordTiming[];
   ctaKeyword: string;
+  urgencyText?: string;
   musicFile?: string;
   voiceFile?: string;
   durationSec: number;
+  variantSeed?: number;
 }
+
+const PALETTES = [
+  { accent: "#FFD60A", secondary: "#FF4D6D", bgTint: "#1a1400" },
+  { accent: "#00F5D4", secondary: "#FFD60A", bgTint: "#001a16" },
+  { accent: "#FF9F1C", secondary: "#00BBF9", bgTint: "#1a0f00" },
+];
 
 const isVideoExt = (name: string) => /\.(mp4|mov|webm|mkv)$/i.test(name);
 
-const ClipScene: React.FC<{ srcName: string; durationInFrames: number }> = ({
-  srcName,
-  durationInFrames,
+const MovingVectorBackdrop: React.FC<{ accent: string; secondary: string; seed: number }> = ({
+  accent,
+  secondary,
+  seed,
 }) => {
   const frame = useCurrentFrame();
-  const src = staticFile(srcName);
-  const scale = interpolate(frame, [0, durationInFrames], [1.0, 1.09], {
-    extrapolateRight: "clamp",
-  });
-  const opacity = interpolate(frame, [0, 5], [0.4, 1], {
-    extrapolateRight: "clamp",
-  });
-
-  const MediaEl = isVideoExt(srcName) ? OffthreadVideo : Img;
+  const rot = frame * 0.6 + seed * 35;
+  const driftX = Math.sin(frame * 0.04) * 40;
+  const driftY = Math.cos(frame * 0.03) * 40;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#09090b", opacity }}>
-      {/* Blurred 9:16 ambient backdrop */}
-      <AbsoluteFill
+    <AbsoluteFill style={{ pointerEvents: "none", overflow: "hidden" }}>
+      {/* Rotating geometric grid */}
+      <svg
+        width="1400"
+        height="2200"
+        viewBox="0 0 1400 2200"
         style={{
-          transform: `scale(${scale * 1.15})`,
-          filter: "blur(28px) brightness(0.42)",
+          position: "absolute",
+          left: -160 + driftX,
+          top: -140 + driftY,
+          opacity: 0.14,
+          transform: `rotate(${rot * 0.15}deg)`,
         }}
       >
-        <MediaEl
-          src={src}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          muted
-        />
-      </AbsoluteFill>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <line
+            key={`h${i}`}
+            x1="0"
+            y1={i * 190}
+            x2="1400"
+            y2={i * 190}
+            stroke={accent}
+            strokeWidth="3"
+            strokeDasharray="18 24"
+          />
+        ))}
+        {Array.from({ length: 8 }).map((_, i) => (
+          <line
+            key={`v${i}`}
+            x1={i * 190}
+            y1="0"
+            x2={i * 190}
+            y2="2200"
+            stroke={secondary}
+            strokeWidth="3"
+            strokeDasharray="18 24"
+          />
+        ))}
+      </svg>
 
-      {/* Crisp foreground asset */}
-      <AbsoluteFill
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          transform: `scale(${scale})`,
-        }}
-      >
-        <MediaEl
-          src={src}
-          style={{ width: "92%", height: "62%", objectFit: "contain" }}
-          muted
-        />
-      </AbsoluteFill>
-
-      {/* Subtle dark gradient for text readability */}
-      <AbsoluteFill
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.12) 32%, rgba(0,0,0,0.18) 68%, rgba(0,0,0,0.75) 100%)",
-        }}
-      />
+      {/* Floating procedural particles (stars, crosses, circles) */}
+      {Array.from({ length: 14 }).map((_, i) => {
+        const px = ((i * 173 + seed * 97) % 980) + 50;
+        const py = ((i * 251 + frame * (2.2 + (i % 4))) % 1920);
+        const pRot = frame * (2 + (i % 3));
+        const color = i % 2 === 0 ? accent : secondary;
+        return (
+          <svg
+            key={`p${i}`}
+            width="36"
+            height="36"
+            viewBox="0 0 36 36"
+            style={{
+              position: "absolute",
+              left: px,
+              top: py,
+              opacity: 0.45,
+              transform: `rotate(${pRot}deg)`,
+            }}
+          >
+            {i % 3 === 0 ? (
+              <path d="M18 3 L21 15 L33 18 L21 21 L18 33 L15 21 L3 18 L15 15 Z" fill={color} />
+            ) : i % 3 === 1 ? (
+              <path d="M8 8 L28 28 M28 8 L8 28" stroke={color} strokeWidth="5" strokeLinecap="round" />
+            ) : (
+              <circle cx="18" cy="18" r="8" fill="none" stroke={color} strokeWidth="4" />
+            )}
+          </svg>
+        );
+      })}
     </AbsoluteFill>
   );
 };
 
-export const AdReel: React.FC<AdReelProps> = ({
-  clips,
-  adStyle = "hook",
-  hookTop,
-  hookAccent,
-  skitPrompt = "Need 10 characters by tomorrow?",
-  skitReply = "Me with 150+ game-ready models:",
-  beats,
-  ctaKeyword,
-  musicFile,
-  voiceFile,
-}) => {
+const ChaoticClipScene: React.FC<{
+  srcName: string;
+  whipDir?: number;
+  clearProduct?: boolean;
+}> = ({ srcName, whipDir = 1, clearProduct = false }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const src = staticFile(srcName);
+  const enter = spring({ frame, fps, config: { damping: 14, stiffness: 220 } });
+  const tx = interpolate(enter, [0, 1], [whipDir * 140, 0]);
+  const scale = clearProduct ? 1.0 : interpolate(enter, [0, 1], [1.14, 1.0]);
+  const flash = frame < 3 ? 0.35 : 0;
+  const MediaEl = isVideoExt(srcName) ? OffthreadVideo : Img;
 
-  const ctaFrames = Math.round(fps * 3.6);
-  const bodyEnd = Math.max(fps * 4, durationInFrames - ctaFrames);
-  const sceneDur = Math.max(36, Math.round(fps * 1.45));
-  const numScenes = Math.ceil(durationInFrames / sceneDur);
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#09090b" }}>
+      <AbsoluteFill style={{ transform: `translateX(${tx}px) scale(${scale})` }}>
+        <MediaEl src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} muted />
+      </AbsoluteFill>
+      <AbsoluteFill
+        style={{
+          background: clearProduct
+            ? "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 74%, rgba(0,0,0,0.65) 100%)"
+            : "linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.12) 30%, rgba(0,0,0,0.18) 70%, rgba(0,0,0,0.75) 100%)",
+        }}
+      />
+      {flash > 0 ? <AbsoluteFill style={{ backgroundColor: "#ffffff", opacity: flash }} /> : null}
+    </AbsoluteFill>
+  );
+};
 
-  const hookPop = spring({ frame, fps, config: { damping: 14, stiffness: 160 } });
-  const replyPop = spring({
-    frame: Math.max(0, frame - Math.round(fps * 0.9)),
-    fps,
-    config: { damping: 14, stiffness: 165 },
-  });
-  const ctaLocalFrame = Math.max(0, frame - bodyEnd);
-  const ctaPop = spring({
-    frame: ctaLocalFrame,
-    fps,
-    config: { damping: 13, stiffness: 180 },
-  });
+const ComicBurstHook: React.FC<{ accent: string; secondary: string }> = ({ accent, secondary }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pop = spring({ frame, fps, config: { damping: 10, stiffness: 240 } });
+  const rot = frame * 1.8;
+  const scribbleDash = interpolate(frame, [0, 18], [400, 0], { extrapolateRight: "clamp" });
 
-  const beatList = beats.length > 0 ? beats : ["GAME-READY • GRAB & DROP"];
-  const beatStart = Math.round(fps * 2.6);
-  const beatSpan = Math.max(fps * 2, Math.floor((bodyEnd - beatStart) / beatList.length));
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none", justifyContent: "flex-start", alignItems: "center", paddingTop: 110 }}>
+      <svg
+        width="320"
+        height="180"
+        viewBox="0 0 320 180"
+        style={{ transform: `scale(${pop}) rotate(${Math.sin(rot * 0.08) * 6}deg)`, opacity: 0.92 }}
+      >
+        <polygon
+          points="160,8 190,56 248,26 232,82 302,94 240,126 266,172 200,148 160,176 120,148 54,172 80,126 18,94 88,82 72,26 130,56"
+          fill={secondary}
+          stroke="#000"
+          strokeWidth="6"
+        />
+        <text x="160" y="106" textAnchor="middle" fill="#fff" fontSize="34" fontWeight="900">
+          WAIT...
+        </text>
+      </svg>
+      <svg width="460" height="34" viewBox="0 0 460 34" style={{ marginTop: -12 }}>
+        <path
+          d="M12 18 Q 120 4, 230 20 T 448 14"
+          fill="none"
+          stroke={accent}
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray="400"
+          strokeDashoffset={scribbleDash}
+        />
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+const DramaticRevealOverlay: React.FC<{
+  kind: "crash" | "ghosted" | "clock";
+  accent: string;
+  secondary: string;
+}> = ({ kind, accent, secondary }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pop = spring({ frame, fps, config: { damping: 10, stiffness: 260 } });
+  const shake = Math.sin(frame * 1.9) * 10;
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: "#09090b",
-        fontFamily: "Montserrat, Inter, system-ui, sans-serif",
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: "rgba(9, 9, 11, 0.58)",
+        paddingLeft: 60,
+        paddingRight: 110,
       }}
     >
-      {/* Background visual cuts */}
-      {clips.length > 0 &&
-        Array.from({ length: numScenes }).map((_, idx) => {
-          const from = idx * sceneDur;
-          const dur = Math.min(sceneDur, durationInFrames - from);
-          if (dur <= 0) return null;
-          const clipName = clips[idx % clips.length];
-          return (
-            <Sequence key={idx} from={from} durationInFrames={dur}>
-              <ClipScene srcName={clipName} durationInFrames={dur} />
-            </Sequence>
-          );
-        })}
-
-      {/* Audio */}
-      {musicFile ? (
-        <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.16 : 0.78} loop />
-      ) : null}
-      {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
-
-      {/* Top Safe-Zone Native IG Text (clean white + gold text, no template boxes) */}
-      <Sequence from={0} durationInFrames={bodyEnd}>
-        <AbsoluteFill
-          style={{
-            paddingTop: 210,
-            paddingLeft: 80,
-            paddingRight: 140,
-            alignItems: "center",
-            justifyContent: "flex-start",
-          }}
-        >
-          {adStyle === "skit" ? (
-            <div style={{ width: "100%", maxWidth: 840, display: "flex", flexDirection: "column", gap: 18 }}>
-              <div
-                style={{
-                  alignSelf: "flex-start",
-                  transform: `scale(${interpolate(hookPop, [0, 1], [0.9, 1])})`,
-                  opacity: hookPop,
-                  color: "#FFFFFF",
-                  fontSize: 44,
-                  fontWeight: 800,
-                  textShadow: "0 4px 16px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,1)",
-                }}
-              >
-                {skitPrompt}
-              </div>
-              <div
-                style={{
-                  alignSelf: "flex-end",
-                  transform: `scale(${interpolate(replyPop, [0, 1], [0.9, 1])})`,
-                  opacity: replyPop,
-                  color: "#FFD60A",
-                  fontSize: 44,
-                  fontWeight: 900,
-                  textAlign: "right",
-                  textShadow: "0 4px 16px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,1)",
-                }}
-              >
-                {skitReply}
-              </div>
-            </div>
-          ) : (
-            <div
-              style={{
-                transform: `scale(${interpolate(hookPop, [0, 1], [0.88, 1])})`,
-                opacity: hookPop,
-                textAlign: "center",
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 52,
-                  fontWeight: 900,
-                  color: "#FFFFFF",
-                  letterSpacing: -0.5,
-                  textShadow: "0 5px 18px rgba(0,0,0,0.95), 0 0 5px rgba(0,0,0,1)",
-                  marginBottom: 8,
-                }}
-              >
-                {hookTop}
-              </div>
-              <div
-                style={{
-                  fontSize: 56,
-                  fontWeight: 900,
-                  color: "#FFD60A",
-                  textShadow: "0 5px 18px rgba(0,0,0,0.95), 0 0 5px rgba(0,0,0,1)",
-                }}
-              >
-                {hookAccent}
-              </div>
-            </div>
-          )}
-        </AbsoluteFill>
-      </Sequence>
-
-      {/* Mid-Screen Kinetic Value Beats (Safe Zone) */}
-      {beatList.map((txt, idx) => {
-        const from = beatStart + idx * beatSpan;
-        const dur = Math.min(beatSpan, bodyEnd - from);
-        if (dur <= 8) return null;
-        return (
-          <Sequence key={idx} from={from} durationInFrames={dur}>
-            <BeatPill text={txt} />
-          </Sequence>
-        );
-      })}
-
-      {/* Held Dead-Center COMMENT "KEYWORD" Text (last 3.6s -> end) */}
-      <Sequence from={bodyEnd} durationInFrames={durationInFrames - bodyEnd}>
-        <AbsoluteFill
-          style={{
-            justifyContent: "center",
-            alignItems: "center",
-            paddingLeft: 80,
-            paddingRight: 140,
-            backgroundColor: "rgba(0,0,0,0.32)",
-          }}
-        >
-          <div
-            style={{
-              transform: `scale(${interpolate(ctaPop, [0, 1], [0.82, 1])})`,
-              opacity: ctaPop,
-              textAlign: "center",
-            }}
-          >
-            <div
-              style={{
-                fontSize: 82,
-                fontWeight: 900,
-                color: "#FFD60A",
-                letterSpacing: 1,
-                lineHeight: 1.05,
-                textShadow: "0 6px 24px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,1)",
-                marginBottom: 12,
-              }}
-            >
-              COMMENT &ldquo;{ctaKeyword.toUpperCase()}&rdquo;
-            </div>
-            <div
-              style={{
-                fontSize: 36,
-                fontWeight: 800,
-                color: "#FFFFFF",
-                textShadow: "0 4px 16px rgba(0,0,0,0.95)",
-              }}
-            >
-              to get the link in DM
-            </div>
-          </div>
-        </AbsoluteFill>
-      </Sequence>
+      <div
+        style={{
+          transform: `translateX(${shake}px) rotate(-3deg) scale(${interpolate(pop, [0, 1], [1.4, 1])})`,
+          opacity: pop,
+        }}
+      >
+        {kind === "crash" ? (
+          <svg width="260" height="190" viewBox="0 0 260 190">
+            <rect x="10" y="10" width="240" height="170" rx="22" fill="#18181b" stroke={secondary} strokeWidth="8" />
+            <rect x="10" y="10" width="240" height="44" rx="16" fill={secondary} />
+            <path d="M100 84 L160 144 M160 84 L100 144" stroke={secondary} strokeWidth="16" strokeLinecap="round" />
+          </svg>
+        ) : kind === "ghosted" ? (
+          <svg width="260" height="170" viewBox="0 0 260 170">
+            <rect x="12" y="12" width="236" height="146" rx="24" fill="#18181b" stroke={accent} strokeWidth="8" />
+            <text x="130" y="104" textAnchor="middle" fill={accent} fontSize="72" fontWeight="900">
+              $500+
+            </text>
+          </svg>
+        ) : (
+          <svg width="210" height="210" viewBox="0 0 210 210">
+            <circle cx="105" cy="105" r="88" fill="#18181b" stroke={accent} strokeWidth="10" />
+            <line x1="105" y1="105" x2="105" y2="42" stroke="#fff" strokeWidth="10" strokeLinecap="round" />
+            <line x1="105" y1="105" x2="152" y2="128" stroke={secondary} strokeWidth="10" strokeLinecap="round" />
+          </svg>
+        )}
+      </div>
     </AbsoluteFill>
   );
 };
 
-const BeatPill: React.FC<{ text: string }> = ({ text }) => {
+const WordSyncedCaptions: React.FC<{
+  captions: WordTiming[];
+  accent: string;
+  secondary: string;
+  stopAtSec: number;
+}> = ({ captions, accent, secondary, stopAtSec }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const pop = spring({ frame, fps, config: { damping: 14, stiffness: 170 } });
+  const curSec = frame / fps;
+  if (curSec >= stopAtSec || captions.length === 0) return null;
+
+  // Group into 3-word punch chunks
+  const chunkSize = 3;
+  let activeChunkIdx = -1;
+  for (let i = 0; i < captions.length; i += chunkSize) {
+    const ch = captions.slice(i, i + chunkSize);
+    const start = ch[0].start;
+    const end = ch[ch.length - 1].end + 0.12;
+    if (curSec >= start && curSec <= end) {
+      activeChunkIdx = i;
+      break;
+    }
+  }
+  if (activeChunkIdx < 0) return null;
+  const chunk = captions.slice(activeChunkIdx, activeChunkIdx + chunkSize);
+  const localFrame = Math.max(0, Math.round((curSec - chunk[0].start) * fps));
+  const pop = spring({ frame: localFrame, fps, config: { damping: 12, stiffness: 260 } });
+  const tilt = (activeChunkIdx % 2 === 0 ? -2.5 : 2.5) * interpolate(pop, [0, 1], [1.6, 1]);
+
   return (
     <AbsoluteFill
       style={{
         justifyContent: "flex-end",
         alignItems: "center",
-        paddingBottom: 540,
-        paddingLeft: 80,
-        paddingRight: 145,
+        paddingBottom: 470,
+        paddingLeft: 70,
+        paddingRight: 135,
+        pointerEvents: "none",
       }}
     >
       <div
         style={{
-          transform: `translateY(${interpolate(pop, [0, 1], [22, 0])}px)`,
-          opacity: pop,
-          color: "#FFFFFF",
-          fontSize: 42,
-          fontWeight: 900,
+          position: "relative",
+          transform: `scale(${interpolate(pop, [0, 1], [1.28, 1])}) rotate(${tilt}deg)`,
           textAlign: "center",
-          textShadow: "0 5px 18px rgba(0,0,0,0.98), 0 0 6px rgba(0,0,0,1)",
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: 14,
         }}
       >
-        {text}
+        {chunk.map((w, idx) => {
+          const isSpoken = curSec >= w.start && curSec <= w.end + 0.08;
+          return (
+            <span
+              key={`${activeChunkIdx}-${idx}`}
+              style={{
+                position: "relative",
+                fontSize: 64,
+                fontWeight: 900,
+                textTransform: "uppercase",
+                color: isSpoken ? accent : "#FFFFFF",
+                transform: isSpoken ? "scale(1.12)" : "scale(1)",
+                textShadow: `4px 4px 0 ${secondary}, 0 6px 20px rgba(0,0,0,0.98)`,
+                letterSpacing: -0.5,
+              }}
+            >
+              {w.word}
+            </span>
+          );
+        })}
       </div>
+    </AbsoluteFill>
+  );
+};
+
+export const AdReel: React.FC<AdReelProps> = ({
+  productClips,
+  reactionClips,
+  svgType = "crash",
+  captions,
+  ctaKeyword,
+  urgencyText = "SALE ENDS SOON",
+  musicFile,
+  voiceFile,
+  variantSeed = 0,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const pal = PALETTES[variantSeed % PALETTES.length];
+
+  const t1 = Math.round(fps * 1.5);
+  const t2 = Math.round(fps * 4.0);
+  const t3 = Math.round(fps * 6.0);
+  const t4 = Math.max(t3 + fps * 2, durationInFrames - Math.round(fps * 3.4));
+  const stopCaptionSec = t4 / fps;
+
+  const pClips = productClips.length > 0 ? productClips : reactionClips;
+  const rClips = reactionClips.length > 0 ? reactionClips : pClips;
+
+  const ctaPop = spring({ frame: Math.max(0, frame - t4), fps, config: { damping: 11, stiffness: 220 } });
+  const arrowBounce = Math.sin(frame * 0.25) * 14;
+
+  const midClipsCount = Math.max(1, Math.ceil((t4 - t3) / Math.round(fps * 1.25)));
+  const midStep = Math.floor((t4 - t3) / midClipsCount);
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: pal.bgTint,
+        fontFamily: "Montserrat, Inter, system-ui, sans-serif",
+      }}
+    >
+      {/* Audio */}
+      {musicFile ? <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.16 : 0.78} loop /> : null}
+      {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
+
+      {/* Beat 1 (0 - 1.5s): Explosive Vector Hook + Quick Product Flash */}
+      <Sequence from={0} durationInFrames={t1}>
+        {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[0]} whipDir={1} /> : null}
+        <ComicBurstHook accent={pal.accent} secondary={pal.secondary} />
+      </Sequence>
+
+      {/* Beat 2 (1.5s - 4.0s): Curated Reaction Clip / Comedy */}
+      <Sequence from={t1} durationInFrames={t2 - t1}>
+        {rClips.length > 0 ? <ChaoticClipScene srcName={rClips[0]} whipDir={-1} /> : null}
+      </Sequence>
+
+      {/* Beat 3 (4.0s - 6.0s): Dramatic Vector Reveal */}
+      <Sequence from={t2} durationInFrames={t3 - t2}>
+        {pClips.length > 1 ? <ChaoticClipScene srcName={pClips[1 % pClips.length]} whipDir={1} /> : null}
+        <DramaticRevealOverlay kind={svgType} accent={pal.accent} secondary={pal.secondary} />
+      </Sequence>
+
+      {/* Beat 4 (6.0s - 10.5s): Clear Full-Screen 3D Product Showcase */}
+      {Array.from({ length: midClipsCount }).map((_, idx) => {
+        const from = t3 + idx * midStep;
+        const dur = idx === midClipsCount - 1 ? t4 - from : midStep;
+        if (dur <= 0 || pClips.length === 0) return null;
+        return (
+          <Sequence key={idx} from={from} durationInFrames={dur}>
+            <ChaoticClipScene
+              srcName={pClips[(idx + 1) % pClips.length]}
+              whipDir={idx % 2 === 0 ? -1 : 1}
+              clearProduct
+            />
+          </Sequence>
+        );
+      })}
+
+      {/* Continuous Moving Vector Backdrop */}
+      <MovingVectorBackdrop accent={pal.accent} secondary={pal.secondary} seed={variantSeed} />
+
+      {/* Word-Synchronized Kinetic Captions */}
+      <WordSyncedCaptions
+        captions={captions}
+        accent={pal.accent}
+        secondary={pal.secondary}
+        stopAtSec={stopCaptionSec}
+      />
+
+      {/* Beat 5 (Final 3.4s): Clear Product Showcase + Explosive CTA + Arrows */}
+      <Sequence from={t4} durationInFrames={durationInFrames - t4}>
+        {pClips.length > 0 ? <ChaoticClipScene srcName={pClips[pClips.length - 1]} whipDir={1} clearProduct /> : null}
+        <AbsoluteFill
+          style={{
+            justifyContent: "center",
+            alignItems: "center",
+            paddingLeft: 70,
+            paddingRight: 130,
+            backgroundColor: "rgba(0,0,0,0.34)",
+          }}
+        >
+          <div
+            style={{
+              transform: `scale(${interpolate(ctaPop, [0, 1], [1.35, 1])}) rotate(-2deg)`,
+              opacity: ctaPop,
+              textAlign: "center",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+            }}
+          >
+            <div
+              style={{
+                fontSize: 36,
+                fontWeight: 900,
+                color: pal.secondary,
+                letterSpacing: 2,
+                textShadow: "0 4px 16px rgba(0,0,0,0.98)",
+                marginBottom: 8,
+              }}
+            >
+              {urgencyText}
+            </div>
+            <div
+              style={{
+                fontSize: 84,
+                fontWeight: 900,
+                color: pal.accent,
+                lineHeight: 1.02,
+                textShadow: `5px 5px 0 ${pal.secondary}, 0 8px 26px rgba(0,0,0,0.98)`,
+                marginBottom: 14,
+              }}
+            >
+              COMMENT &ldquo;{ctaKeyword.toUpperCase()}&rdquo;
+            </div>
+            <svg width="70" height="70" viewBox="0 0 70 70" style={{ transform: `translateY(${arrowBounce}px)` }}>
+              <path
+                d="M35 10 L35 54 M16 38 L35 58 L54 38"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+        </AbsoluteFill>
+      </Sequence>
     </AbsoluteFill>
   );
 };

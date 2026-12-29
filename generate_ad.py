@@ -11,6 +11,7 @@ import random
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import urllib.error
 import urllib.request
@@ -20,6 +21,10 @@ from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent
 PRODUCTS_PATH = BASE_DIR / "products.json"
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from ad_brain import load_ad_brain, pick_winning_angle  # noqa: E402
 
 VOICES = (
     "en-US-BrianMultilingualNeural",
@@ -38,27 +43,27 @@ ANGLES = (
 
 FALLBACK_SCRIPTS: dict[str, list[str]] = {
     "props": [
-        "Thirty hours modeling crates, barrels, and street signs—or 170 plus game-ready props dropped into your scene tonight. Indie devs are shipping full games faster than ever, so stop falling behind on filler props. Comment PROPS to get the link.",
-        "Every week you spend modeling props from scratch is a week someone else ships ahead of you. Grab 170 plus game-ready props and drop them straight into Blender, Unity, or Godot. Comment PROPS for the link.",
+        "Stop spending thirty hours modeling simple props from scratch. You get over one hundred seventy game-ready props you can drop straight into Blender, Unity, or Godot today. The sale ends soon. Comment PROPS to get the link.",
+        "Why waste a whole week making crates and street signs by hand? Grab over one hundred seventy props ready for Blender, Unity, and Godot right now. The sale ends soon. Comment PROPS for the link.",
     ],
     "su3yaki": [
-        "Skip wiring a 30-node shader graph for PS1 graphics. Drop any 3D model or Blender animation into SU3YAKI, adjust dithering and CRT glow, and export in one click. Comment PS1 to get the link.",
+        "Stop fighting thirty shader nodes just to get a real PS1 look. Drop any 3D model or Blender animation into SU3YAKI and export in one click. The sale ends soon. Comment PS1 to get the link.",
     ],
     "anime": [
-        "Two weeks building one character, or 150 plus game-ready, animation-ready 3D anime characters in your scene tonight. Solo devs are shipping full projects in days now—grab and drop straight into Blender or Unity. Comment ANIME to get the link.",
-        "Your game or animation doesn't wait while you spend 40 hours on one model. Grab 150 plus game-ready, animation-ready 3D anime characters ready for Blender and Unity. Comment ANIME for the link.",
+        "Stop spending weeks trying to rig one anime character from scratch. Grab over one hundred fifty game-ready, animation-ready 3D anime characters for Blender and Unity right now. The sale ends soon. Comment ANIME to get the link.",
+        "Why waste forty hours fixing broken weights on one model? Grab over one hundred fifty ready-to-animate 3D anime characters for Blender and Unity today. The sale ends soon. Comment ANIME for the link.",
     ],
     "buildings_45": [
-        "Two weeks blocking out one street, or 45 plus game-ready buildings and apartments dropped into your scene tonight. Don't fall behind in this race—build playable towns in Blender, Unity, or Godot in minutes. Comment 45 to get the link.",
+        "Stop wasting weeks building one street at a time. Drop forty five plus game-ready buildings and apartments straight into Blender, Unity, or Godot today. The sale ends soon. Comment 45 to get the link.",
     ],
     "buildings_50": [
-        "Months modeling ruined city blocks, or 50 plus game-ready abandoned buildings ready in your horror map tonight. Drop them straight into Unity, Godot, or Blender and ship faster. Comment 50 to get the link.",
+        "Why spend months modeling empty horror streets? Grab fifty plus abandoned buildings ready to drop into Unity, Godot, or Blender right now. The sale ends soon. Comment 50 to get the link.",
     ],
     "interior": [
-        "Weeks modeling hallways and office rooms by hand, or Modular Interiors Volume Zero snapped together tonight. Drop game-ready rooms straight into Blender, Unity, or Godot. Comment INTERIOR to get the link.",
+        "Stop modeling every hallway and room by hand. Snap together Modular Interiors Volume Zero in Blender, Unity, or Godot in minutes. The sale ends soon. Comment INTERIOR to get the link.",
     ],
     "japanese": [
-        "Days modeling traditional Japanese rooftops by hand, or 30 plus game-ready Japanese houses and apartments dropped into your scene tonight. Ship faster in Blender, Unity, or Godot. Comment JAPANESE to get the link.",
+        "Why spend days modeling Japanese rooftops by hand? Grab thirty plus Japanese houses and apartments ready for Blender, Unity, and Godot today. The sale ends soon. Comment JAPANESE to get the link.",
     ],
 }
 
@@ -115,13 +120,12 @@ def generate_ad_script(
             f"Hook angle: {angle}\n"
             + (f"Current 3D/gamedev trends today (weave in if relevant):\n{trend_block}\n" if trend_block else "")
             + f"Rules:\n"
-            f"- Speak like a real indie 3D artist talking to a friend (NOT corporate ad copy).\n"
-            f"- Market around: time > money, save time, grab & drop handcrafted game-ready / animation-ready assets, "
-            f"and don't fall behind while solo devs ship faster.\n"
+            f"- Use SIMPLE, everyday words anyone can understand in one second (no complex vocabulary).\n"
+            f"- Follow a 4-part story: quick problem, dark-humor twist, simple product proof, and urgency.\n"
+            f"- Include a clear urgency line near the end like 'The sale ends soon.' (NO dollar prices).\n"
             f"- STRICT: NEVER mention 'AI', 'artificial intelligence', or compare the assets to AI.\n"
             f"- NEVER say 'we rigged' or imply we took someone else's models.\n"
-            f"- Do NOT mention any price or dollar amount, no emojis, no hashtags.\n"
-            f"- Do NOT use clichés like 'game-changer', 'revolutionize', or 'it's not X, it's Y'.\n"
+            f"- Do NOT use em-dashes, emojis, or hashtags.\n"
             f"- End with: Comment {cta_kw} to get the link.\n"
             f"- Output ONLY the spoken script text."
         )
@@ -254,13 +258,18 @@ def synthesize_kokoro_tts(text: str, mp3_path: Path, voice_name: str = "") -> bo
 
         kokoro = Kokoro(str(model_path), str(voices_path))
         chosen = voice_name or random.choice(KOKORO_VOICES)
-        samples, sample_rate = kokoro.create(text, voice=chosen, speed=1.06, lang="en-us")
+        clean_text = re.sub(r"[—–]+", ", ", text)
+        clean_text = re.sub(r"\s+", " ", clean_text).strip()
+        samples, sample_rate = kokoro.create(clean_text, voice=chosen, speed=1.0, lang="en-us")
         wav_path = mp3_path.with_suffix(".wav")
         sf.write(str(wav_path), samples, sample_rate)
         subprocess.run(
             [
                 "ffmpeg", "-y", "-i", str(wav_path),
-                "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-af",
+                "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-42dB:"
+                "stop_periods=-1:stop_duration=0.14:stop_threshold=-42dB,"
+                "loudnorm=I=-16:TP=-1.5:LRA=11",
                 "-c:a", "libmp3lame", "-b:a", "192k", str(mp3_path),
             ],
             check=True,
@@ -518,14 +527,60 @@ def _list_public_drive_folder(folder_id: str) -> tuple[list[dict[str, str]], lis
     return folders, files
 
 
-def _collect_public_drive_files(folder_id: str, max_depth: int = 2) -> list[dict[str, str]]:
+def _collect_public_drive_files(
+    folder_id: str,
+    max_depth: int = 2,
+    skip_keywords: tuple[str, ...] = ("reaction", "old screen"),
+) -> list[dict[str, str]]:
     """Recursively collect all files inside a public-link Drive folder and its subfolders."""
     subfolders, files = _list_public_drive_folder(folder_id)
     collected = list(files)
     if max_depth > 0:
         for sf in subfolders:
-            collected.extend(_collect_public_drive_files(sf["id"], max_depth=max_depth - 1))
+            lname = sf["name"].lower()
+            if skip_keywords and any(k in lname for k in skip_keywords):
+                continue
+            collected.extend(
+                _collect_public_drive_files(sf["id"], max_depth=max_depth - 1, skip_keywords=skip_keywords)
+            )
     return collected
+
+
+def _download_public_reaction_clips(
+    root_folder_id: str,
+    dest_dir: Path,
+    max_clips: int = 3,
+) -> list[Path]:
+    """Download curated reaction/meme GIFs or clips from Drive (never external scraping)."""
+    top_folders, _ = _list_public_drive_folder(root_folder_id)
+    all_folders = list(top_folders)
+    for tf in top_folders:
+        sub_f, _ = _list_public_drive_folder(tf["id"])
+        all_folders.extend(sub_f)
+    reaction_folders = [f for f in all_folders if "reaction" in f["name"].lower()]
+    if not reaction_folders:
+        return []
+    files: list[dict[str, str]] = []
+    for rf in reaction_folders:
+        _, rfiles = _list_public_drive_folder(rf["id"])
+        files.extend(rfiles)
+    valid_exts = {".mp4", ".mov", ".webm", ".mkv", ".gif", ".png", ".jpg", ".jpeg", ".webp"}
+    media_files = [f for f in files if Path(f["name"]).suffix.lower() in valid_exts]
+    random.shuffle(media_files)
+    paths: list[Path] = []
+    for item in media_files[:max_clips]:
+        out = dest_dir / f"react_{item['name']}"
+        dl_url = f"https://drive.google.com/uc?export=download&id={item['id']}"
+        try:
+            data = urllib.request.urlopen(
+                urllib.request.Request(dl_url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30
+            ).read()
+            if len(data) >= 12_000:
+                out.write_bytes(data)
+                paths.append(out)
+        except Exception:
+            continue
+    return paths
 
 
 def _download_public_drive_clips(
@@ -623,81 +678,53 @@ def _download_random_music(drive: Any, music_folder_id: str, dest_dir: Path) -> 
 
 KINETIC_COPY: dict[str, dict[str, Any]] = {
     "anime": {
-        "hookTop": "1 CUSTOM MODEL = $500+",
-        "hookAccent": "OR 150+ READY TONIGHT",
-        "skitPrompt": "Client: Need 10 anime characters by Friday 💀",
-        "skitReply": "Me dropping 150+ game-ready models in Blender:",
-        "beats": [
-            "GAME-READY • ANIMATION-READY",
-            "BLENDER & UNITY • GRAB & DROP",
-            "SHIP YOUR GAME OR FILM FASTER",
-        ],
+        "svgType": "crash",
+        "beat1Text": "STILL RIGGING FROM SCRATCH?",
+        "beat2Text": "40 HOURS. ZERO PROGRESS.",
+        "beat3Text": "BROKEN WEIGHTS AGAIN",
+        "beat4Text": "150+ READY FOR BLENDER & UNITY",
     },
     "props": {
-        "hookTop": "$1,000+ OF CUSTOM PROPS",
-        "hookAccent": "170+ READY TONIGHT",
-        "skitPrompt": "Me: Time to finish my game map tonight",
-        "skitReply": "170+ game-ready props dropped in 30 seconds:",
-        "beats": [
-            "GAME-READY LOW-POLY & PSX PROPS",
-            "BLENDER • UNITY • GODOT READY",
-            "SHIP YOUR GAME FASTER",
-        ],
+        "svgType": "clock",
+        "beat1Text": "EMPTY GAME MAP?",
+        "beat2Text": "30 HOURS FOR 5 PROPS?",
+        "beat3Text": "DEADLINE IS TOMORROW",
+        "beat4Text": "170+ PROPS READY TO DROP IN",
     },
     "buildings_50": {
-        "hookTop": "$1,000+ OF CITY ART",
-        "hookAccent": "50+ BUILDINGS READY",
-        "skitPrompt": "Solo dev: How do I build a whole city in 1 night?",
-        "skitReply": "50+ abandoned buildings snapped straight in:",
-        "beats": [
-            "MODULAR ABANDONED CITY BLOCKS",
-            "BUILT FOR HORROR & PSX MAPS",
-            "DROP STRAIGHT INTO UNITY / BLENDER",
-        ],
+        "svgType": "clock",
+        "beat1Text": "STILL MODELING STREETS?",
+        "beat2Text": "EMPTY MAP = BORING GAME",
+        "beat3Text": "MONTHS OF WORK WASTED",
+        "beat4Text": "50+ ABANDONED BUILDINGS READY",
     },
     "buildings_45": {
-        "hookTop": "$1,000+ OF TOWN ASSETS",
-        "hookAccent": "45+ BUILDINGS READY",
-        "skitPrompt": "Deadline in 2 days & the map is still empty",
-        "skitReply": "45+ game-ready buildings & apartments:",
-        "beats": [
-            "APARTMENTS • SHOPS • HOUSES",
-            "LIGHTWEIGHT FOR INDIE GAMES",
-            "BLENDER • UNITY • GODOT READY",
-        ],
+        "svgType": "ghosted",
+        "beat1Text": "NEED A FULL TOWN FAST?",
+        "beat2Text": "CUSTOM ART COSTS TOO MUCH",
+        "beat3Text": "OR GET GHOSTED",
+        "beat4Text": "45+ BUILDINGS READY TO DROP IN",
     },
     "japanese": {
-        "hookTop": "DAYS ON 1 ROOFTOP?",
-        "hookAccent": "30+ JAPANESE HOUSES",
-        "skitPrompt": "Building a Japanese street from scratch = 2 weeks",
-        "skitReply": "30+ houses & forts dropped in tonight:",
-        "beats": [
-            "HOUSES • FORTS • APARTMENTS",
-            "AUTHENTIC PSX ARCHITECTURE",
-            "GRAB & DROP IN MINUTES",
-        ],
+        "svgType": "clock",
+        "beat1Text": "DAYS ON ONE ROOFTOP?",
+        "beat2Text": "STILL NOT EVEN HALF DONE",
+        "beat3Text": "STOP WASTING WEEKS",
+        "beat4Text": "30+ JAPANESE HOUSES READY",
     },
     "interior": {
-        "hookTop": "STUCK ON INTERIORS?",
-        "hookAccent": "SNAP ROOMS IN MINUTES",
-        "skitPrompt": "Indoor horror level taking forever to model?",
-        "skitReply": "Modular rooms & hallways snapped in:",
-        "beats": [
-            "HALLWAYS • OFFICES • BACKROOMS",
-            "MODULAR WALLS & MATCHING PROPS",
-            "BLENDER • UNITY • GODOT READY",
-        ],
+        "svgType": "crash",
+        "beat1Text": "STUCK ON INDOOR ROOMS?",
+        "beat2Text": "WALLS AND HALLS TAKE FOREVER",
+        "beat3Text": "START ACTUALLY CODING",
+        "beat4Text": "SNAP ROOMS IN MINUTES",
     },
     "su3yaki": {
-        "hookTop": "30 SHADER NODES?",
-        "hookAccent": "1-CLICK PS1 RENDER",
-        "skitPrompt": "Fighting Blender nodes for a PS1 look:",
-        "skitReply": "1 click in SU3YAKI:",
-        "beats": [
-            "VERTEX JITTER • DITHER • CRT",
-            "MODELS & BLENDER ANIMATIONS",
-            "IMPORT -> ADJUST -> EXPORT",
-        ],
+        "svgType": "crash",
+        "beat1Text": "30 SHADER NODES FOR PS1?",
+        "beat2Text": "JUST TO LOOK LIKE A POTATO",
+        "beat3Text": "ONE CLICK INSTEAD",
+        "beat4Text": "1-CLICK PS1 RENDERER",
     },
 }
 
@@ -723,6 +750,23 @@ def _generate_ambient_beat_mp3(out_mp3: Path, duration: float = 16.0) -> Path:
     return out_mp3
 
 
+def estimate_word_timings(text: str, total_duration: float) -> list[dict[str, Any]]:
+    """Build syllable-weighted word timings across the natural spoken audio duration."""
+    words = [w.strip() for w in text.split() if w.strip()]
+    if not words:
+        return []
+    weights = [max(1, len(re.findall(r"[aeiouy]+", w, re.I))) + (0.6 if w[-1] in ".!?" else 0.0) for w in words]
+    total_w = float(sum(weights))
+    cur = 0.05
+    usable = max(1.0, total_duration - 0.12)
+    timings: list[dict[str, Any]] = []
+    for w, wt in zip(words, weights):
+        dur = (wt / total_w) * usable
+        timings.append({"word": w, "start": round(cur, 3), "end": round(cur + dur, 3)})
+        cur += dur
+    return timings
+
+
 def render_video_remotion(
     clip_paths: list[Path],
     product_key: str,
@@ -730,9 +774,11 @@ def render_video_remotion(
     out_mp4: Path,
     music_path: Path | None = None,
     voice_mp3: Path | None = None,
-    duration_sec: float = 13.5,
+    duration_sec: float = 14.0,
+    reaction_paths: list[Path] | None = None,
+    captions: list[dict[str, Any]] | None = None,
 ) -> Path:
-    """Render 1080x1920 kinetic-typography ad Reel using Remotion."""
+    """Render 1080x1920 maximalist vector motion graphics ad Reel using Remotion."""
     remotion_dir = BASE_DIR / "remotion"
     public_dir = remotion_dir / "public"
     if public_dir.exists():
@@ -745,6 +791,12 @@ def render_video_remotion(
         shutil.copy2(src, public_dir / dest_name)
         staged_clips.append(dest_name)
 
+    staged_reactions: list[str] = []
+    for idx, src in enumerate((reaction_paths or [])[:3]):
+        dest_name = f"react_{idx:02d}{src.suffix.lower()}"
+        shutil.copy2(src, public_dir / dest_name)
+        staged_reactions.append(dest_name)
+
     music_name = ""
     if music_path and music_path.exists():
         music_name = f"music{music_path.suffix.lower()}"
@@ -756,19 +808,17 @@ def render_video_remotion(
         shutil.copy2(voice_mp3, public_dir / voice_name)
 
     copy_cfg = KINETIC_COPY.get(product_key, KINETIC_COPY["anime"])
-    ad_style = random.choice(["hook", "skit"])
     props = {
-        "clips": staged_clips,
-        "adStyle": ad_style,
-        "hookTop": copy_cfg["hookTop"],
-        "hookAccent": copy_cfg["hookAccent"],
-        "skitPrompt": copy_cfg.get("skitPrompt", ""),
-        "skitReply": copy_cfg.get("skitReply", ""),
-        "beats": copy_cfg["beats"],
+        "productClips": staged_clips,
+        "reactionClips": staged_reactions,
+        "svgType": copy_cfg.get("svgType", "crash"),
+        "captions": captions or [],
         "ctaKeyword": cta_keyword,
+        "urgencyText": "SALE ENDS SOON",
         "musicFile": music_name,
         "voiceFile": voice_name,
         "durationSec": duration_sec,
+        "variantSeed": random.randint(0, 999),
     }
     props_file = public_dir / "props.json"
     props_file.write_text(json.dumps(props), encoding="utf-8")
@@ -827,6 +877,7 @@ def main() -> int:
     out_folder = os.getenv("OUTPUT_DRIVE_FOLDER_ID", "").strip()
 
     drive = _build_drive_service(sa_json) if (sa_json and not args.clips_dir) else None
+    ad_brain = load_ad_brain()
     trends = fetch_live_trends()
     if trends:
         print(f"[ad_studio] Live trends loaded ({len(trends)}): {trends[0]}")
@@ -834,13 +885,14 @@ def main() -> int:
 
     for pkey in keys:
         pcfg = products[pkey]
-        angle = random.choice(ANGLES)
+        angle = pick_winning_angle(ad_brain)
         voice = args.voice.strip() or random.choice(VOICES)
         script, script_src = generate_ad_script(pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends)
         print(f"[ad_studio:{pkey}] angle={angle} voice={voice} src={script_src}\n  script: {script}")
 
         with tempfile.TemporaryDirectory() as work_dir:
             wdir = Path(work_dir)
+            reaction_clips: list[Path] = []
             if args.clips_dir:
                 cdir = Path(args.clips_dir)
                 sub = cdir / pcfg.get("subfolder", "")
@@ -854,6 +906,7 @@ def main() -> int:
                     clips = _download_drive_clips(drive, raw_folder, pkey, wdir)
                 elif raw_folder:
                     clips = _download_public_drive_clips(raw_folder, pkey, wdir)
+                    reaction_clips = _download_public_reaction_clips(raw_folder, wdir)
                 else:
                     clips = []
                 if len(clips) < 4:
@@ -872,8 +925,8 @@ def main() -> int:
                 continue
 
             if args.no_voice:
-                dur = 13.5
-                timings = []
+                dur = 14.0
+                timings = estimate_word_timings(script, dur)
                 voice_input = None
             else:
                 timings = []
@@ -881,14 +934,19 @@ def main() -> int:
                 if not used_kokoro:
                     timings = synthesize_voice_and_timings(script, voice, mp3_path)
                 dur = _probe_duration(mp3_path)
+                if not timings:
+                    timings = estimate_word_timings(script, dur)
                 voice_input = mp3_path
 
             music_file = Path(args.music_path) if args.music_path else (
                 _download_random_music(drive, music_folder, wdir) if (drive and music_folder) else None
             )
             if not music_file:
-                local_music_dir = BASE_DIR / "music"
-                local_tracks = list(local_music_dir.glob("*.mp3")) if local_music_dir.is_dir() else []
+                music_env_dir = os.getenv("MUSIC_DIR", "").strip()
+                local_music_dir = Path(music_env_dir) if music_env_dir else (BASE_DIR / "music")
+                local_tracks = list(local_music_dir.rglob("*.mp3")) if local_music_dir.is_dir() else []
+                if not local_tracks and (BASE_DIR / "music").is_dir():
+                    local_tracks = list((BASE_DIR / "music").rglob("*.mp3"))
                 music_file = random.choice(local_tracks) if local_tracks else None
 
             use_remotion = (
@@ -899,6 +957,7 @@ def main() -> int:
                 render_video_remotion(
                     clips, pkey, pcfg["cta_keyword"], out_mp4,
                     music_path=music_file, voice_mp3=voice_input, duration_sec=dur,
+                    reaction_paths=reaction_clips, captions=timings,
                 )
             else:
                 build_ass_subtitles(timings, script, dur, ass_path, cta_keyword=pcfg["cta_keyword"])
