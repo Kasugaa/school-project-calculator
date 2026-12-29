@@ -74,29 +74,50 @@ def _strip_prices(text: str) -> str:
     return re.sub(r"\s{2,}", " ", cleaned).strip()
 
 
+def fetch_live_trends(max_items: int = 8) -> list[str]:
+    """Fetch current hot 3D/gamedev/anime topics from Reddit JSON feeds ($0, no auth)."""
+    topics: list[str] = []
+    for sub in ("blender", "Unity3D", "gamedev", "indiegaming"):
+        url = f"https://www.reddit.com/r/{sub}/hot.json?limit=5"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "kasuga-trend-reader/1.0"})
+            data = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8", errors="ignore"))
+            for child in (data.get("data") or {}).get("children") or []:
+                title = str((child.get("data") or {}).get("title") or "").strip()
+                if title and len(title) >= 12:
+                    topics.append(title[:90])
+        except Exception:
+            continue
+    return topics[:max_items]
+
+
 def generate_ad_script(
     product_key: str,
     product_cfg: dict[str, Any],
     angle: str = "pain_point",
     gemini_api_key: str = "",
+    trends: list[str] | None = None,
 ) -> tuple[str, str]:
-    """Return (script_text, source) using Gemini free tier with built-in fallback."""
+    """Return (script_text, source) using Gemini free tier with live trends + fallback."""
     name = product_cfg["name"]
     cta_kw = product_cfg["cta_keyword"]
     formats = product_cfg["formats"]
     highlights = "; ".join(product_cfg.get("highlights") or [])
+    trend_block = "\n".join(f"- {t}" for t in (trends or [])[:5])
 
     if gemini_api_key:
         prompt = (
-            f"Write ONE punchy 15-to-18 second vertical video ad voiceover script (35-48 words max) "
+            f"Write ONE punchy 14-to-17 second vertical video ad voiceover script (32-45 words max) "
             f"for indie game devs and 3D animators.\n"
             f"Product: {name}\n"
             f"Compatibility: {formats}\n"
             f"Key facts: {highlights}\n"
             f"Hook angle: {angle}\n"
-            f"Rules:\n"
-            f"- Market it around: time > money, save time, grab & drop game-ready / animation-ready assets, "
-            f"and don't fall behind in this race because AI is already taking over.\n"
+            + (f"Current 3D/gamedev trends today (weave in if relevant):\n{trend_block}\n" if trend_block else "")
+            + f"Rules:\n"
+            f"- Speak like a real indie 3D artist talking to a friend (NOT corporate ad copy).\n"
+            f"- Market around: time > money, save time, grab & drop game-ready / animation-ready assets, "
+            f"and don't fall behind while AI & solo devs ship faster.\n"
             f"- NEVER say 'we rigged' or imply we took someone else's models.\n"
             f"- Do NOT mention any price or dollar amount, no emojis, no hashtags.\n"
             f"- Do NOT use AI clichés like 'game-changer', 'revolutionize', or 'it's not X, it's Y'.\n"
@@ -213,56 +234,27 @@ def build_ass_subtitles(
     return ass_path
 
 
-GEMINI_VOICES = ("Puck", "Charon", "Aoede", "Fenrir")
+KOKORO_VOICES = ("am_michael", "af_heart", "bm_george", "af_bella")
 
 
-def synthesize_gemini_tts(
-    text: str,
-    gemini_api_key: str,
-    mp3_path: Path,
-    voice_name: str = "",
-) -> bool:
-    """Synthesize natural creator voiceover via Google AI Studio (gemini-2.5-flash-preview-tts)."""
-    if not gemini_api_key:
+def synthesize_kokoro_tts(text: str, mp3_path: Path, voice_name: str = "") -> bool:
+    """Synthesize natural open-source voiceover via local Kokoro-82M ONNX (0 API cost)."""
+    model_path = BASE_DIR / "models" / "kokoro-v1.0.onnx"
+    voices_path = BASE_DIR / "models" / "voices-v1.0.bin"
+    if not (model_path.exists() and voices_path.exists()):
         return False
-    chosen_voice = voice_name or random.choice(GEMINI_VOICES)
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-2.5-flash-preview-tts:generateContent?key={gemini_api_key}"
-    )
-    prompt = f"Read this naturally in a casual, energetic indie game dev creator tone:\n{text}"
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": chosen_voice}}
-            },
-        },
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        b64_audio = (
-            data.get("candidates", [{}])[0]
-            .get("content", {})
-            .get("parts", [{}])[0]
-            .get("inlineData", {})
-            .get("data", "")
-        )
-        if not b64_audio:
-            return False
-        pcm_path = mp3_path.with_suffix(".pcm")
-        pcm_path.write_bytes(base64.b64decode(b64_audio))
+        import soundfile as sf
+        from kokoro_onnx import Kokoro
+
+        kokoro = Kokoro(str(model_path), str(voices_path))
+        chosen = voice_name or random.choice(KOKORO_VOICES)
+        samples, sample_rate = kokoro.create(text, voice=chosen, speed=1.06, lang="en-us")
+        wav_path = mp3_path.with_suffix(".wav")
+        sf.write(str(wav_path), samples, sample_rate)
         subprocess.run(
             [
-                "ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", str(pcm_path),
+                "ffmpeg", "-y", "-i", str(wav_path),
                 "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
                 "-c:a", "libmp3lame", "-b:a", "192k", str(mp3_path),
             ],
@@ -270,7 +262,7 @@ def synthesize_gemini_tts(
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        pcm_path.unlink(missing_ok=True)
+        wav_path.unlink(missing_ok=True)
         return mp3_path.exists() and mp3_path.stat().st_size > 1000
     except Exception:
         return False
@@ -830,13 +822,16 @@ def main() -> int:
     out_folder = os.getenv("OUTPUT_DRIVE_FOLDER_ID", "").strip()
 
     drive = _build_drive_service(sa_json) if (sa_json and not args.clips_dir) else None
+    trends = fetch_live_trends()
+    if trends:
+        print(f"[ad_studio] Live trends loaded ({len(trends)}): {trends[0]}")
     ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
 
     for pkey in keys:
         pcfg = products[pkey]
         angle = random.choice(ANGLES)
         voice = args.voice.strip() or random.choice(VOICES)
-        script, script_src = generate_ad_script(pkey, pcfg, angle=angle, gemini_api_key=gemini_key)
+        script, script_src = generate_ad_script(pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends)
         print(f"[ad_studio:{pkey}] angle={angle} voice={voice} src={script_src}\n  script: {script}")
 
         with tempfile.TemporaryDirectory() as work_dir:
@@ -877,8 +872,8 @@ def main() -> int:
                 voice_input = None
             else:
                 timings = []
-                used_gemini_voice = synthesize_gemini_tts(script, gemini_key, mp3_path)
-                if not used_gemini_voice:
+                used_kokoro = synthesize_kokoro_tts(script, mp3_path)
+                if not used_kokoro:
                     timings = synthesize_voice_and_timings(script, voice, mp3_path)
                 dur = _probe_duration(mp3_path)
                 voice_input = mp3_path
