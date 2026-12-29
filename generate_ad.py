@@ -129,14 +129,14 @@ def generate_ad_script(
             f"- End with: Comment {cta_kw} to get the link.\n"
             f"- Output ONLY the spoken script text."
         )
-        for model in ("gemini-2.5-flash", "gemini-2.0-flash"):
+        for model in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
             url = (
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{model}:generateContent?key={gemini_api_key}"
             )
             payload = {
                 "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.85, "maxOutputTokens": 180},
+                "generationConfig": {"temperature": 0.85, "maxOutputTokens": 512},
             }
             req = urllib.request.Request(
                 url,
