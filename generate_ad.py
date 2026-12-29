@@ -38,32 +38,27 @@ ANGLES = (
 
 FALLBACK_SCRIPTS: dict[str, list[str]] = {
     "props": [
-        "Stop modeling every crate, barrel, and street sign from scratch. We packed over 170 game-ready low-poly props for Blender, Unity, and Godot so you can dress an entire level in minutes. Comment PROPS and I'll send the link straight to your DMs.",
-        "Empty 3D scenes kill the vibe of a game fast. Grab 170 plus modular PSX props with clean UVs ready to drop straight into Unity, Godot, or Blender. Comment PROPS and I'll DM you the link.",
+        "Thirty hours modeling crates, barrels, and street signs—or 170 plus game-ready props dropped into your scene tonight. Solo devs using AI are shipping games in days now, so stop falling behind on filler props. Comment PROPS to get the link.",
+        "Every week you spend modeling props from scratch is a week someone else ships ahead of you. Grab 170 plus game-ready props and drop them straight into Blender, Unity, or Godot. Comment PROPS for the link.",
     ],
     "su3yaki": [
-        "Nobody wants to wire a 30-node shader graph just to get real PS1 graphics. With SU3YAKI, drop in any 3D model or Blender animation, dial in the dither and CRT glow, and export in one click. Comment PS1 and I'll DM you the link.",
-        "Want authentic 90s PlayStation visuals without fighting Blender's compositor? SU3YAKI adds vertex snap, dithering, and CRT effects to your 3D models in seconds. Comment PS1 and I'll send the link to your DMs.",
+        "Skip wiring a 30-node shader graph for PS1 graphics. Drop any 3D model or Blender animation into SU3YAKI, adjust dithering and CRT glow, and export in one click. Comment PS1 to get the link.",
     ],
     "anime": [
-        "Stop spending two weeks rigging one anime character from scratch. We rigged over 150 anime characters—students, NPCs, and full facial expressions—ready to drop straight into Blender or Unity. Comment ANIME and I'll send the link to your DMs.",
-        "Need anime characters that actually animate cleanly out of the box? Grab 150 plus rigged 3D anime models with Blender and Unity files included. Comment ANIME and I'll DM you the link.",
+        "Two weeks building one character, or 150 plus game-ready, animation-ready 3D anime characters in your scene tonight. Solo devs using AI are shipping in days now—grab and drop straight into Blender or Unity. Comment ANIME to get the link.",
+        "Your game or animation doesn't wait while you spend 40 hours on one model. Grab 150 plus game-ready, animation-ready 3D anime characters ready for Blender, Unity, and Godot. Comment ANIME for the link.",
     ],
     "buildings_45": [
-        "Blocking out a whole town one building at a time takes forever. Grab 45 plus low-poly apartments, houses, and shops ready for Blender, Unity, and Godot. Comment 45 and I'll send the link straight to your DMs.",
-        "Build playable streets and neighborhoods in minutes instead of weeks. This set gives you 45 plus game-ready buildings and apartments optimized for indie games. Comment 45 and I'll DM you the link.",
+        "Two weeks blocking out one street, or 45 plus game-ready buildings and apartments dropped into your scene tonight. Don't fall behind in this race—build playable towns in Blender, Unity, or Godot in minutes. Comment 45 to get the link.",
     ],
     "buildings_50": [
-        "Making an indie horror or retro city map? Skip weeks of modeling with 50 plus modular abandoned buildings, storefronts, and ruined apartments ready for Unity, Godot, and Blender. Comment 50 and I'll send the link to your DMs.",
-        "Empty streets ruin horror atmosphere. Drop in 50 plus modular abandoned buildings to build gritty PSX alleys and city blocks fast. Comment 50 and I'll DM you the link.",
+        "Months modeling ruined city blocks, or 50 plus game-ready abandoned buildings ready in your horror map tonight. Drop them straight into Unity, Godot, or Blender and ship faster. Comment 50 to get the link.",
     ],
     "interior": [
-        "Interior levels take twice as long when you have to model every hallway and office room yourself. Modular Interiors Volume Zero snaps together rooms, corridors, and props in minutes. Comment INTERIOR and I'll DM you the link.",
-        "Building a backrooms, office, or indoor horror level? Snap together ready-made modular rooms, hallways, and props straight in Blender, Unity, or Godot. Comment INTERIOR and I'll send the link to your DMs.",
+        "Weeks modeling hallways and office rooms by hand, or Modular Interiors Volume Zero snapped together tonight. Drop game-ready rooms straight into Blender, Unity, or Godot. Comment INTERIOR to get the link.",
     ],
     "japanese": [
-        "Modeling traditional Japanese rooftops and sliding doors by hand takes days. Grab 30 plus PSX Japanese houses, forts, shrines, and apartments ready for Blender, Unity, and Godot. Comment JAPANESE and I'll DM you the link.",
-        "Need authentic Japanese streets, dojos, or rural houses for your indie game? Drop 30 plus game-ready Japanese buildings straight into your scene. Comment JAPANESE and I'll send the link to your DMs.",
+        "Days modeling traditional Japanese rooftops by hand, or 30 plus game-ready Japanese houses and apartments dropped into your scene tonight. Ship faster in Blender, Unity, or Godot. Comment JAPANESE to get the link.",
     ],
 }
 
@@ -94,16 +89,18 @@ def generate_ad_script(
     if gemini_api_key:
         prompt = (
             f"Write ONE punchy 15-to-18 second vertical video ad voiceover script (35-48 words max) "
-            f"for indie game devs and 3D artists.\n"
+            f"for indie game devs and 3D animators.\n"
             f"Product: {name}\n"
             f"Compatibility: {formats}\n"
             f"Key facts: {highlights}\n"
             f"Hook angle: {angle}\n"
             f"Rules:\n"
-            f"- Open with a sharp 1-sentence hook (no greetings, no emojis, no hashtags).\n"
-            f"- Do NOT mention any price or dollar amount.\n"
+            f"- Market it around: time > money, save time, grab & drop game-ready / animation-ready assets, "
+            f"and don't fall behind in this race because AI is already taking over.\n"
+            f"- NEVER say 'we rigged' or imply we took someone else's models.\n"
+            f"- Do NOT mention any price or dollar amount, no emojis, no hashtags.\n"
             f"- Do NOT use AI clichés like 'game-changer', 'revolutionize', or 'it's not X, it's Y'.\n"
-            f"- End with: Comment {cta_kw} and I'll send the link to your DMs.\n"
+            f"- End with: Comment {cta_kw} to get the link.\n"
             f"- Output ONLY the spoken script text."
         )
         for model in ("gemini-2.5-flash", "gemini-2.0-flash"):
@@ -159,9 +156,11 @@ def build_ass_subtitles(
     fallback_text: str,
     total_duration: float,
     ass_path: Path,
+    cta_keyword: str = "",
     words_per_chunk: int = 3,
 ) -> Path:
-    """Generate Reels-style bold centered ASS subtitles from word timings."""
+    """Generate IG-Reels safe-zone ASS subtitles plus a held center-screen CTA."""
+    # Safe zone: MarginL=90, MarginR=160 (avoids right-side IG icons), MarginV=560 (above bottom IG caption/audio UI)
     header = (
         "[Script Info]\n"
         "ScriptType: v4.00+\n"
@@ -171,13 +170,19 @@ def build_ass_subtitles(
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Default,Arial,78,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,"
-        "-1,0,0,0,100,100,0,0,1,6,2,2,60,60,340,1\n\n"
+        "Style: Default,Arial,72,&H00FFFFFF,&H0000FFFF,&H00000000,&H90000000,"
+        "-1,0,0,0,100,100,0,0,1,6,2,2,90,160,560,1\n"
+        "Style: CTA,Arial,94,&H0000E5FF,&H00FFFFFF,&H00000000,&HC0000000,"
+        "-1,0,0,0,100,100,1,0,3,8,0,5,80,120,0,1\n\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
     events: list[str] = []
+    cta_start = max(0.0, total_duration - 3.2)
     if word_timings:
+        for w in word_timings:
+            if w["word"].strip().lower().startswith("comment"):
+                cta_start = w["start"]
         for i in range(0, len(word_timings), words_per_chunk):
             chunk = word_timings[i : i + words_per_chunk]
             start = chunk[0]["start"]
@@ -195,6 +200,12 @@ def build_ass_subtitles(
             end = min(total_duration, (idx + 1) * step)
             text = " ".join(ch).upper()
             events.append(f"Dialogue: 0,{_fmt_ass_time(start)},{_fmt_ass_time(end)},Default,,0,0,0,,{text}")
+
+    if cta_keyword:
+        cta_end = total_duration + 0.5
+        events.append(
+            f'Dialogue: 1,{_fmt_ass_time(cta_start)},{_fmt_ass_time(cta_end)},CTA,,0,0,0,,COMMENT "{cta_keyword.upper()}"'
+        )
 
     ass_path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
     return ass_path
@@ -540,7 +551,12 @@ def main() -> int:
     args = parser.parse_args()
 
     products = load_products()
-    keys = list(products.keys()) if args.product == "all" else [args.product]
+    if args.product == "all":
+        keys = ["anime", "props", "buildings_50", "buildings_45", "japanese", "interior", "su3yaki"]
+    elif args.product == "priority":
+        keys = ["anime", "props", "buildings_50", "buildings_45", "japanese"]
+    else:
+        keys = [args.product]
     for k in keys:
         if k not in products:
             raise SystemExit(f"Unknown product '{k}'. Valid keys: {', '.join(products)}")
@@ -597,7 +613,7 @@ def main() -> int:
 
             timings = synthesize_voice_and_timings(script, voice, mp3_path)
             dur = _probe_duration(mp3_path)
-            build_ass_subtitles(timings, script, dur, ass_path)
+            build_ass_subtitles(timings, script, dur, ass_path, cta_keyword=pcfg["cta_keyword"])
 
             music_file = Path(args.music_path) if args.music_path else (
                 _download_random_music(drive, music_folder, wdir) if (drive and music_folder) else None
