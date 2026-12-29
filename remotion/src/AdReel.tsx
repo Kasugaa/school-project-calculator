@@ -146,8 +146,13 @@ const ChaoticClipScene: React.FC<{
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#09090b" }}>
-      <AbsoluteFill style={{ transform: `translateX(${tx}px) scale(${scale})` }}>
+      {/* Blurred ambient background fill so 1:1 / 16:9 clips never get zoomed-in or cropped */}
+      <AbsoluteFill style={{ transform: "scale(1.14)", filter: "blur(28px) brightness(0.42)", overflow: "hidden" }}>
         <MediaEl src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} muted />
+      </AbsoluteFill>
+      {/* Full uncropped foreground clip (9:16 fills edge-to-edge; 1:1 / 16:9 stays 100% visible) */}
+      <AbsoluteFill style={{ transform: `translateX(${tx}px) scale(${scale})` }}>
+        <MediaEl src={src} style={{ width: "100%", height: "100%", objectFit: "contain" }} muted />
       </AbsoluteFill>
       <AbsoluteFill
         style={{
