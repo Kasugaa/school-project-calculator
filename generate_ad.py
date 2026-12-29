@@ -382,8 +382,8 @@ def _fetch_itch_media(itch_url: str, dest_dir: Path, max_items: int = 8) -> list
         html = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
     except Exception:
         return []
-    # Stop before "related/more games" sections so we never pull another bundle's media
-    main_html = re.split(r'class=["\'][^"\']*(?:related_games|more_games|game_grid_widget)', html, maxsplit=1)[0]
+    # Stop before "related/more games" sections if present, without cutting off /s/ sale grids
+    main_html = re.split(r'class=["\'][^"\']*(?:related_games|more_games)', html, maxsplit=1)[0]
     raw_urls = list(dict.fromkeys(re.findall(r"https://img\.itch\.zone/[a-zA-Z0-9_./%-]+", main_html)))
     gifs = [u for u in raw_urls if _decode_itch_ext(u) == ".gif"]
     imgs = [u for u in raw_urls if _decode_itch_ext(u) in {".png", ".jpg", ".jpeg", ".webp"}]
@@ -398,6 +398,63 @@ def _fetch_itch_media(itch_url: str, dest_dir: Path, max_items: int = 8) -> list
             r = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             data = urllib.request.urlopen(r, timeout=15).read()
             if len(data) >= 12_000:  # skip tiny icons/avatars
+                out.write_bytes(data)
+                paths.append(out)
+        except Exception:
+            continue
+    return paths
+
+
+def _list_public_drive_folder(folder_id: str) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """List (subfolders, files) of a public-link Google Drive folder via embeddedfolderview."""
+    url = f"https://drive.google.com/embeddedfolderview?id={folder_id}"
+    try:
+        html = urllib.request.urlopen(
+            urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=15
+        ).read().decode("utf-8", errors="ignore")
+    except Exception:
+        return [], []
+    folders: list[dict[str, str]] = []
+    files: list[dict[str, str]] = []
+    for fid, title in re.findall(
+        r'folders/([a-zA-Z0-9_-]{20,})[^"]*"[^>]*>.*?flip-entry-title">([^<]+)<', html, re.S
+    ):
+        folders.append({"id": fid, "name": title.strip()})
+    for fid, title in re.findall(
+        r'file/d/([a-zA-Z0-9_-]{20,})/view[^"]*"[^>]*>.*?flip-entry-title">([^<]+)<', html, re.S
+    ):
+        files.append({"id": fid, "name": title.strip()})
+    return folders, files
+
+
+def _download_public_drive_clips(
+    root_folder_id: str,
+    product_key: str,
+    dest_dir: Path,
+    max_clips: int = 8,
+) -> list[Path]:
+    """Download bundle-specific clips/GIFs/images from a public-link Drive folder tree."""
+    top_folders, _ = _list_public_drive_folder(root_folder_id)
+    all_folders = list(top_folders)
+    for tf in top_folders:
+        sub_f, _ = _list_public_drive_folder(tf["id"])
+        all_folders.extend(sub_f)
+    target_folder = _match_drive_subfolder(all_folders, product_key)
+    if not target_folder:
+        return []
+    _, files = _list_public_drive_folder(target_folder)
+    valid_exts = {".mp4", ".mov", ".webm", ".mkv", ".gif", ".png", ".jpg", ".jpeg", ".webp"}
+    media_files = [f for f in files if Path(f["name"]).suffix.lower() in valid_exts]
+    random.shuffle(media_files)
+    paths: list[Path] = []
+    for item in media_files[:max_clips]:
+        out = dest_dir / item["name"]
+        dl_url = f"https://drive.google.com/uc?export=download&id={item['id']}"
+        try:
+            data = urllib.request.urlopen(
+                urllib.request.Request(dl_url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30
+            ).read()
+            if len(data) >= 12_000:
                 out.write_bytes(data)
                 paths.append(out)
         except Exception:
@@ -517,7 +574,12 @@ def main() -> int:
                     if p.suffix.lower() in {".mp4", ".mov", ".webm", ".mkv", ".gif", ".png", ".jpg", ".jpeg", ".webp"}
                 ]
             else:
-                clips = _download_drive_clips(drive, raw_folder, pkey, wdir) if (drive and raw_folder) else []
+                if drive and raw_folder:
+                    clips = _download_drive_clips(drive, raw_folder, pkey, wdir)
+                elif raw_folder:
+                    clips = _download_public_drive_clips(raw_folder, pkey, wdir)
+                else:
+                    clips = []
                 if len(clips) < 4:
                     clips.extend(_fetch_itch_media(str(pcfg.get("itch_url") or ""), wdir))
 
