@@ -1145,8 +1145,8 @@ def main() -> int:
                     clips = _download_drive_clips(drive, raw_folder, pkey, wdir)
                 elif raw_folder:
                     clips = _download_public_drive_clips(raw_folder, pkey, wdir)
-                    if len(reaction_clips) < 3:
-                        reaction_clips.extend(_download_public_reaction_clips(raw_folder, wdir))
+                if raw_folder and len(reaction_clips) < 3:
+                    reaction_clips.extend(_download_public_reaction_clips(raw_folder, wdir))
                 else:
                     clips = []
                 if len(clips) < 4:
