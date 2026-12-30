@@ -1059,6 +1059,7 @@ def main() -> int:
     parser.add_argument("--no-voice", action="store_true", help="Skip voiceover (visual + captions + music only)")
     parser.add_argument("--renderer", default="auto", choices=["auto", "remotion", "ffmpeg"])
     parser.add_argument("--account", default="", help="Optional account slug so each account gets a unique file")
+    parser.add_argument("--storyboard", default="", help="Optional path to a validated story_engine storyboard JSON (render-only)")
     args = parser.parse_args()
 
     products = load_products()
@@ -1087,15 +1088,30 @@ def main() -> int:
         print(f"[ad_studio] Live trends loaded ({len(trends)}): {trends[0]}")
     ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
 
+    supplied_story: dict[str, Any] | None = None
+    if args.storyboard:
+        raw_sb = json.loads(Path(args.storyboard).read_text(encoding="utf-8"))
+        supplied_story = raw_sb[0] if isinstance(raw_sb, list) else raw_sb
+        if supplied_story and supplied_story.get("product") in products:
+            keys = [str(supplied_story["product"])]
+
     for pkey in keys:
         pcfg = products[pkey]
         angle = pick_winning_angle(ad_brain)
-        style_candidates = KASUGA_RETRO_STYLES if pkey != "anime" else DEFAULT_STYLES
-        layout_style = pick_winning_style(ad_brain, candidates=style_candidates)
+        if supplied_story:
+            layout_style = "story_gif_arc"
+            beats = supplied_story.get("beats") or []
+            script = str(supplied_story.get("full_script") or " ".join(str(b.get("narration") or "").strip() for b in beats)).strip()
+            gif_queries = [str(b.get("reaction_emotion") or "confusion") for b in beats[:3]]
+            script_src = "storyboard_json"
+        else:
+            style_candidates = KASUGA_RETRO_STYLES if pkey != "anime" else DEFAULT_STYLES
+            layout_style = pick_winning_style(ad_brain, candidates=style_candidates)
+            voice = args.voice.strip() or random.choice(VOICES)
+            script, gif_queries, script_src = generate_ad_story(
+                pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends, brain=ad_brain,
+            )
         voice = args.voice.strip() or random.choice(VOICES)
-        script, gif_queries, script_src = generate_ad_story(
-            pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends, brain=ad_brain,
-        )
         record_used_script(ad_brain, script)
         save_ad_brain(ad_brain)
         print(f"[ad_studio:{pkey}] style={layout_style} angle={angle} voice={voice} src={script_src}\n  gif_queries: {gif_queries}\n  script: {script}")

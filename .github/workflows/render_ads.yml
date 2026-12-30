@@ -13,6 +13,10 @@ on:
         description: "Dry run (skip Drive upload)"
         required: false
         default: "false"
+      storyboard:
+        description: "Optional storyboard JSON path (e.g. sample_toby_storyboard.json)"
+        required: false
+        default: ""
 
 jobs:
   render:
@@ -53,6 +57,9 @@ jobs:
           ARGS=(--product "${{ inputs.product || 'priority' }}" --out-dir out_ads --renderer remotion)
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             ARGS+=(--dry-run)
+          fi
+          if [ -n "${{ inputs.storyboard }}" ]; then
+            ARGS+=(--storyboard "${{ inputs.storyboard }}")
           fi
           python generate_ad.py "${ARGS[@]}"
 
