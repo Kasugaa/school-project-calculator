@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "api_limitations": {
+    "ig_audio_auth": "Requires Facebook Login / Unified Login token (`instagram_basic` + `instagram_content_publish`) connected to a Facebook Page; Instagram-Login-only (`IG...`) tokens do not support GET /ig_audio.",
+    "catalog_gap": "Instagram in-app Reels Trending tab and third-party GET /ig_audio API catalog differ due to label licensing and regional restrictions; lookup in another country can fail (e.g., error 517).",
+    "country_rankings": "GET /ig_audio does NOT expose official country-by-country chart rankings; market observations must be recorded with explicit region, date, and evidence source.",
+    "meta_sound_collection": "Meta Sound Collection tracks are commercially cleared exclusively for Meta platforms (Instagram/Facebook/Ads), not external platforms like YouTube or TikTok."
+  },
+  "tracks": [
+    {
+      "track_name": "Energetic Upbeat Pop",
+      "artist": "morninglightmusic.io",
+      "audio_id": "",
+      "audio_type": "music",
+      "discovery_date": "2026-12-30",
+      "first_seen_date": "2026-12-30",
+      "last_seen_date": "2026-12-30",
+      "region": "US",
+      "trend_status": "active_observed",
+      "popularity_evidence": "Observed on instagram.com/popular/viral-background-music-2026/ (170K views)",
+      "growth_evidence": "observed_in_catalog_or_public_reel_grid",
+      "genre": "electronic_pop",
+      "mood": "upbeat_high_energy",
+      "bpm": null,
+      "audience_relevance": "3D / Indie GameDev / Retro / Anime Reels",
+      "suitable_content_styles": [
+        "fast_montage",
+        "split_showcase"
+      ],
+      "commercial_rights": "royalty_free_commercial",
+      "is_ads_eligible": false,
+      "account_suitability": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "restricted_regions": []
+    },
+    {
+      "track_name": "Ready (Original Mix)",
+      "artist": "Ron Gelinas",
+      "audio_id": "",
+      "audio_type": "music",
+      "discovery_date": "2026-12-30",
+      "first_seen_date": "2026-12-30",
+      "last_seen_date": "2026-12-30",
+      "region": "US",
+      "trend_status": "active_observed",
+      "popularity_evidence": "Observed on instagram.com/popular/viral-background-music-2026/ (no-copyright vlog)",
+      "growth_evidence": "observed_in_catalog_or_public_reel_grid",
+      "genre": "chill_electronic",
+      "mood": "smooth_kinetic",
+      "bpm": null,
+      "audience_relevance": "3D / Indie GameDev / Retro / Anime Reels",
+      "suitable_content_styles": [
+        "native_raw",
+        "story_hook"
+      ],
+      "commercial_rights": "royalty_free_commercial",
+      "is_ads_eligible": false,
+      "account_suitability": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "restricted_regions": []
+    },
+    {
+      "track_name": "Bring Me The World",
+      "artist": "Paul Keane (taketones)",
+      "audio_id": "",
+      "audio_type": "music",
+      "discovery_date": "2026-12-30",
+      "first_seen_date": "2026-12-30",
+      "last_seen_date": "2026-12-30",
+      "region": "GB",
+      "trend_status": "active_observed",
+      "popularity_evidence": "Observed on instagram.com/popular/viral-background-music-2026/",
+      "growth_evidence": "observed_in_catalog_or_public_reel_grid",
+      "genre": "cinematic_bgm",
+      "mood": "cinematic_inspiring",
+      "bpm": null,
+      "audience_relevance": "3D / Indie GameDev / Retro / Anime Reels",
+      "suitable_content_styles": [
+        "story_gif_arc",
+        "three_js_cinematic"
+      ],
+      "commercial_rights": "royalty_free_commercial",
+      "is_ads_eligible": false,
+      "account_suitability": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "restricted_regions": []
+    },
+    {
+      "track_name": "OpenLofi CC0 Pack",
+      "artist": "btahir/open-lofi",
+      "audio_id": "",
+      "audio_type": "music",
+      "discovery_date": "2026-12-30",
+      "first_seen_date": "2026-12-30",
+      "last_seen_date": "2026-12-30",
+      "region": "GLOBAL",
+      "trend_status": "active_observed",
+      "popularity_evidence": "Verified CC0 GitHub release bundle cached on Linux runners",
+      "growth_evidence": "observed_in_catalog_or_public_reel_grid",
+      "genre": "lofi_beats",
+      "mood": "lofi_retro_chill",
+      "bpm": null,
+      "audience_relevance": "3D / Indie GameDev / Retro / Anime Reels",
+      "suitable_content_styles": [
+        "psx_horror_crt",
+        "animated_character_2d",
+        "native_raw"
+      ],
+      "commercial_rights": "cc0_public_domain",
+      "is_ads_eligible": false,
+      "account_suitability": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "restricted_regions": []
+    }
+  ]
+}

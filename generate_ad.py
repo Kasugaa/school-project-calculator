@@ -35,6 +35,14 @@ from ad_brain import (  # noqa: E402
     record_used_script,
     save_ad_brain,
 )
+from music_intelligence import select_approved_local_music  # noqa: E402
+from quality_critic import evaluate_video_quality  # noqa: E402
+from sonic_intelligence import (  # noqa: E402
+    master_background_music,
+    master_voice_audio,
+    select_sfx_for_intent,
+)
+from story_engine import enrich_scene_blueprint  # noqa: E402
 
 VOICES = (
     "en-US-BrianMultilingualNeural",
@@ -857,10 +865,11 @@ def _generate_ambient_beat_mp3(out_mp3: Path, duration: float = 16.0) -> Path:
         "+0.12*sin(2*PI*220*t)"
         "+0.10*sin(2*PI*277.18*t)"
     )
+    fade_out_st = max(1.0, duration - 1.5)
     subprocess.run(
         [
             "ffmpeg", "-y", "-f", "lavfi", "-i", f"aevalsrc={expr}:s=44100:d={duration:.1f}",
-            "-af", "lowpass=f=650,afade=t=in:st=0:d=0.6,afade=t=out:st=14.5:d=1.5",
+            "-af", f"lowpass=f=650,afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.1f}:d=1.5",
             "-c:a", "libmp3lame", "-b:a", "128k", str(out_mp3),
         ],
         check=True,
@@ -898,8 +907,9 @@ def render_video_remotion(
     reaction_paths: list[Path] | None = None,
     captions: list[dict[str, Any]] | None = None,
     layout_style: str = "",
+    scenes: list[dict[str, Any]] | None = None,
 ) -> Path:
-    """Render 1080x1920 maximalist vector motion graphics ad Reel using Remotion."""
+    """Render 1080x1920 multi-method Studio Reel (2D Character, Three.js, PSX, GIFs, Product) via Remotion."""
     remotion_dir = BASE_DIR / "remotion"
     public_dir = remotion_dir / "public"
     if public_dir.exists():
@@ -913,7 +923,7 @@ def render_video_remotion(
         staged_clips.append(dest_name)
 
     staged_reactions: list[str] = []
-    for idx, src in enumerate((reaction_paths or [])[:3]):
+    for idx, src in enumerate((reaction_paths or [])[:4]):
         dest_name = f"react_{idx:02d}{src.suffix.lower()}"
         shutil.copy2(src, public_dir / dest_name)
         staged_reactions.append(dest_name)
@@ -937,36 +947,56 @@ def render_video_remotion(
         voice_name = f"voice{voice_mp3.suffix.lower()}"
         shutil.copy2(voice_mp3, public_dir / voice_name)
 
-    sfx_dir = BASE_DIR / "sfx"
-    sfx_hook_name = ""
-    sfx_reveal_name = ""
-    sfx_cta_name = ""
-    if sfx_dir.is_dir():
-        hook_pool = [sfx_dir / n for n in ("vine-boom.mp3", "spongebob-fail.mp3", "undertakers-bell.mp3", "metal-pipe-clang.mp3", "punch.mp3") if (sfx_dir / n).is_file()]
-        reveal_pref = ("anime-wow.mp3", "rizz.mp3", "among-us-reveal.mp3", "capcut-explosion.mp3") if product_key in ("anime", "su3yaki") else ("capcut-explosion.mp3", "among-us-reveal.mp3", "rizz.mp3", "punch.mp3")
-        reveal_pool = [sfx_dir / n for n in reveal_pref if (sfx_dir / n).is_file()]
-        cta_pool = [sfx_dir / n for n in ("ding.mp3", "rizz.mp3", "vine-boom.mp3") if (sfx_dir / n).is_file()]
-        if hook_pool:
-            src_h = random.choice(hook_pool)
-            sfx_hook_name = "sfx_hook.mp3"
-            shutil.copy2(src_h, public_dir / sfx_hook_name)
-        if reveal_pool:
-            src_r = random.choice(reveal_pool)
-            sfx_reveal_name = "sfx_reveal.mp3"
-            shutil.copy2(src_r, public_dir / sfx_reveal_name)
-        if cta_pool:
-            src_c = random.choice(cta_pool)
-            sfx_cta_name = "sfx_cta.mp3"
-            shutil.copy2(src_c, public_dir / sfx_cta_name)
+    def _stage_intent_sfx(intent: str, out_stem: str) -> str:
+        picked = select_sfx_for_intent(intent, allow_legacy=False)
+        if not picked:
+            return ""
+        rel = str(picked.get("path") or "").replace("ad_studio/", "", 1)
+        src_p = BASE_DIR / rel
+        if src_p.is_file():
+            dest_n = f"{out_stem}{src_p.suffix.lower()}"
+            shutil.copy2(src_p, public_dir / dest_n)
+            return dest_n
+        return ""
+
+    sfx_hook_name = _stage_intent_sfx("sub_hit", "sfx_hook")
+    sfx_reveal_name = _stage_intent_sfx("modern_reveal_drop", "sfx_reveal")
+    sfx_cta_name = _stage_intent_sfx("clean_pop_confirm", "sfx_cta")
+
+    remotion_scenes: list[dict[str, Any]] = []
+    if scenes:
+        for s_idx, sc in enumerate(scenes):
+            sc_sfx_intent = str(((sc.get("audio_plan") or {}).get("sfx_intent")) or "whoosh_clean")
+            sc_sfx_name = _stage_intent_sfx(sc_sfx_intent, f"sc_sfx_{s_idx:02d}")
+            v_method = str(sc.get("visual_method") or "kinetic_editorial")
+            clip_ref = ""
+            if v_method == "reaction_actor" and staged_reactions:
+                clip_ref = staged_reactions[s_idx % len(staged_reactions)]
+            elif staged_clips:
+                clip_ref = staged_clips[s_idx % len(staged_clips)]
+            headline = str(sc.get("on_screen_text") or "").strip()
+            remotion_scenes.append({
+                "stage": sc.get("stage", f"beat_{s_idx+1}"),
+                "durationSec": float(sc.get("duration_sec") or 2.2),
+                "visualMethod": v_method,
+                "emotion": str(sc.get("reaction_emotion") or "confusion"),
+                "label": headline[:36],
+                "clipFile": clip_ref,
+                "sfxFile": sc_sfx_name,
+            })
 
     copy_cfg = KINETIC_COPY.get(product_key, KINETIC_COPY["anime"])
-    chosen_style = layout_style or random.choice(
-        KASUGA_RETRO_STYLES if product_key != "anime" else DEFAULT_STYLES
-    )
+    if layout_style and layout_style != "storyboard_director":
+        chosen_style = layout_style
+    elif remotion_scenes:
+        chosen_style = "storyboard_director"
+    else:
+        chosen_style = random.choice(KASUGA_RETRO_STYLES if product_key != "anime" else DEFAULT_STYLES)
     props = {
         "productClips": staged_clips,
         "reactionClips": staged_reactions,
         "layoutStyle": chosen_style,
+        "scenes": remotion_scenes,
         "svgType": copy_cfg.get("svgType", "crash"),
         "captions": captions or [],
         "hookLine": copy_cfg.get("beat4Text", ""),
@@ -985,14 +1015,14 @@ def render_video_remotion(
     props_file.write_text(json.dumps(props), encoding="utf-8")
 
     npx_bin = "npx.cmd" if os.name == "nt" else "npx"
-    subprocess.run(
-        [
-            npx_bin, "remotion", "render", "src/index.ts", "AdReel",
-            str(out_mp4.resolve()), f"--props={props_file.resolve()}",
-        ],
-        cwd=str(remotion_dir),
-        check=True,
-    )
+    cmd = [
+        npx_bin, "remotion", "render", "src/index.ts", "AdReel",
+        str(out_mp4.resolve()), f"--props={props_file.resolve()}", "--gl=angle",
+    ]
+    browser_exe = os.getenv("REMOTION_BROWSER_EXECUTABLE", "").strip()
+    if browser_exe:
+        cmd.append(f"--browser-executable={browser_exe}")
+    subprocess.run(cmd, cwd=str(remotion_dir), check=True)
     shutil.rmtree(public_dir, ignore_errors=True)
     return out_mp4
 
@@ -1111,8 +1141,11 @@ def main() -> int:
     for pkey in keys:
         pcfg = products[pkey]
         angle = pick_winning_angle(ad_brain)
+        scene_list: list[dict[str, Any]] | None = None
         if supplied_story:
-            layout_style = "story_gif_arc"
+            supplied_story = enrich_scene_blueprint(dict(supplied_story), pkey)
+            layout_style = str(supplied_story.get("layout_style") or "storyboard_director")
+            scene_list = list(supplied_story.get("scenes") or [])
             beats = supplied_story.get("beats") or []
             script = str(supplied_story.get("full_script") or " ".join(str(b.get("narration") or "").strip() for b in beats)).strip()
             gif_queries = [str(b.get("reaction_emotion") or "confusion") for b in beats[:3]]
@@ -1120,7 +1153,6 @@ def main() -> int:
         else:
             style_candidates = KASUGA_RETRO_STYLES if pkey != "anime" else DEFAULT_STYLES
             layout_style = pick_winning_style(ad_brain, candidates=style_candidates)
-            voice = args.voice.strip() or random.choice(VOICES)
             script, gif_queries, script_src = generate_ad_story(
                 pkey, pcfg, angle=angle, gemini_api_key=gemini_key, trends=trends, brain=ad_brain,
             )
@@ -1145,10 +1177,10 @@ def main() -> int:
                     clips = _download_drive_clips(drive, raw_folder, pkey, wdir)
                 elif raw_folder:
                     clips = _download_public_drive_clips(raw_folder, pkey, wdir)
-                if raw_folder and len(reaction_clips) < 3:
-                    reaction_clips.extend(_download_public_reaction_clips(raw_folder, wdir))
                 else:
                     clips = []
+                if raw_folder and len(reaction_clips) < 3:
+                    reaction_clips.extend(_download_public_reaction_clips(raw_folder, wdir))
                 if len(clips) < 4:
                     clips.extend(_fetch_itch_media(str(pcfg.get("itch_url") or ""), wdir))
 
@@ -1178,24 +1210,20 @@ def main() -> int:
                 dur = _probe_duration(mp3_path)
                 if not timings:
                     timings = estimate_word_timings(script, dur)
-                voice_input = mp3_path
+                voice_input = master_voice_audio(mp3_path, wdir / f"{pkey}_master.mp3")
 
+            music_meta: dict[str, Any] = {"approved": True, "commercial_rights": "synthesized_fallback"}
             music_file = Path(args.music_path) if args.music_path else (
                 _download_random_music(drive, music_folder, wdir) if (drive and music_folder) else None
             )
             if not music_file:
                 music_env_dir = os.getenv("MUSIC_DIR", "").strip()
-                local_music_dir = Path(music_env_dir) if music_env_dir else (BASE_DIR / "music")
-                audio_exts = {".mp3", ".wav", ".ogg", ".m4a"}
-                local_tracks = (
-                    [p for p in local_music_dir.rglob("*") if p.is_file() and p.suffix.lower() in audio_exts]
-                    if local_music_dir.is_dir() else []
-                )
-                if not local_tracks and (BASE_DIR / "music").is_dir():
-                    local_tracks = [
-                        p for p in (BASE_DIR / "music").rglob("*") if p.is_file() and p.suffix.lower() in audio_exts
-                    ]
-                music_file = random.choice(local_tracks) if local_tracks else None
+                m_dirs = ([Path(music_env_dir)] if music_env_dir else []) + [BASE_DIR / "music"]
+                music_file, music_meta = select_approved_local_music(m_dirs, style=layout_style)
+            if not music_file:
+                music_file = _generate_ambient_beat_mp3(wdir / "ambient_fallback.mp3", max(8.0, dur + 0.5))
+            if music_file and music_file.exists():
+                music_file = master_background_music(music_file, wdir / "music_master.mp3", dur, duck_for_voice=bool(voice_input))
 
             use_remotion = (
                 args.renderer == "remotion"
@@ -1206,10 +1234,13 @@ def main() -> int:
                     clips, pkey, pcfg["cta_keyword"], out_mp4,
                     music_path=music_file, voice_mp3=voice_input, duration_sec=dur,
                     reaction_paths=reaction_clips, captions=timings, layout_style=layout_style,
+                    scenes=scene_list,
                 )
             else:
                 build_ass_subtitles(timings, script, dur, ass_path, cta_keyword=pcfg["cta_keyword"])
                 render_video_ffmpeg(clips, voice_input, ass_path, out_mp4, music_path=music_file, fixed_duration=dur)
+
+            qc_report = evaluate_video_quality(out_mp4, storyboard=supplied_story, use_vision_model=False)
             meta_json.write_text(json.dumps({
                 "product": pkey,
                 "cta_keyword": pcfg["cta_keyword"],
@@ -1219,9 +1250,12 @@ def main() -> int:
                 "script_source": script_src,
                 "script": script,
                 "duration_sec": round(dur, 2),
+                "music_meta": music_meta,
+                "quality_critic": qc_report,
+                "approved_for_publishing": qc_report.get("approved_for_publishing", True),
                 "rendered": True,
             }, indent=2), encoding="utf-8")
-            print(f"[ad_studio:{pkey}] Rendered -> {out_mp4}")
+            print(f"[ad_studio:{pkey}] Rendered -> {out_mp4} | QC approved={qc_report.get('approved_for_publishing')}")
 
             if drive and out_folder:
                 try:

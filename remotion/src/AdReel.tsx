@@ -11,6 +11,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { AnimatedCharacter2D, EmotionState } from "./AnimatedCharacter2D";
+import { ThreeScene } from "./ThreeScene";
 
 export interface WordTiming {
   word: string;
@@ -18,10 +20,21 @@ export interface WordTiming {
   end: number;
 }
 
+export interface SceneSpec {
+  stage: string;
+  durationSec: number;
+  visualMethod: "animated_character_2d" | "three_js_cinematic" | "psx_horror_crt" | "kinetic_editorial" | "reaction_actor" | "product_showcase";
+  emotion?: EmotionState;
+  label?: string;
+  clipFile?: string;
+  sfxFile?: string;
+}
+
 export interface AdReelProps {
   productClips: string[];
   reactionClips: string[];
-  layoutStyle?: "vector_burst" | "native_raw" | "fast_montage" | "story_hook" | "split_showcase" | "meme_interrupt" | "ps1_retro" | "story_gif_arc";
+  layoutStyle?: "storyboard_director" | "vector_burst" | "native_raw" | "fast_montage" | "story_hook" | "split_showcase" | "meme_interrupt" | "ps1_retro" | "story_gif_arc";
+  scenes?: SceneSpec[];
   svgType?: "crash" | "ghosted" | "clock";
   captions: WordTiming[];
   hookLine?: string;
@@ -305,7 +318,8 @@ const WordSyncedCaptions: React.FC<{
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "center",
-          gap: 14,
+          gap: 24,
+          rowGap: 12,
         }}
       >
         {chunk.map((w, idx) => {
@@ -337,6 +351,7 @@ export const AdReel: React.FC<AdReelProps> = ({
   productClips,
   reactionClips,
   layoutStyle = "vector_burst",
+  scenes = [],
   svgType = "crash",
   captions,
   hookLine = "",
@@ -355,6 +370,115 @@ export const AdReel: React.FC<AdReelProps> = ({
   const pal = PALETTES[variantSeed % PALETTES.length];
   const pClips = productClips.length > 0 ? productClips : reactionClips;
   const rClips = reactionClips.length > 0 ? reactionClips : pClips;
+
+  // Style Studio: Multi-method Storyboard Director (combines AnimatedCharacter2D, Three.js 3D, PSX CRT, Kinetic Editorial, Reaction GIFs, and Product Footage per beat)
+  if (layoutStyle === "storyboard_director" && scenes.length > 0) {
+    const totalSpecSec = Math.max(1, scenes.reduce((acc, s) => acc + (s.durationSec || 2.0), 0));
+    let cursorFrame = 0;
+    const timeline = scenes.map((sc, idx) => {
+      const fCount = idx === scenes.length - 1
+        ? Math.max(15, durationInFrames - cursorFrame)
+        : Math.max(15, Math.round(((sc.durationSec || 2.0) / totalSpecSec) * durationInFrames));
+      const from = cursorFrame;
+      cursorFrame += fCount;
+      return { ...sc, from, durFrames: fCount };
+    });
+    const lastScene = timeline[timeline.length - 1];
+    const ctaStart = lastScene ? lastScene.from : Math.max(fps * 3, durationInFrames - Math.round(fps * 2.5));
+
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#08080c", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
+        {musicFile ? <Audio src={staticFile(musicFile)} volume={voiceFile ? 0.16 : 0.80} loop /> : null}
+        {voiceFile ? <Audio src={staticFile(voiceFile)} volume={1.0} /> : null}
+
+        {timeline.map((sc, idx) => (
+          <Sequence key={`sc-${idx}`} from={sc.from} durationInFrames={sc.durFrames}>
+            {sc.sfxFile ? (
+              <Sequence from={0} durationInFrames={Math.min(55, sc.durFrames)}>
+                <Audio src={staticFile(sc.sfxFile)} volume={0.48} />
+              </Sequence>
+            ) : null}
+
+            {sc.visualMethod === "animated_character_2d" ? (
+              <AnimatedCharacter2D
+                emotion={sc.emotion || "confusion"}
+                label={sc.label || ""}
+                accent={pal.accent}
+                secondary={pal.secondary}
+              />
+            ) : sc.visualMethod === "three_js_cinematic" ? (
+              <ThreeScene accent={pal.accent} secondary={pal.secondary} psxMode={sc.stage === "hook"} />
+            ) : sc.visualMethod === "psx_horror_crt" ? (
+              <AbsoluteFill>
+                {sc.clipFile || pClips.length > 0 ? (
+                  <ChaoticClipScene srcName={sc.clipFile || pClips[idx % pClips.length]} whipDir={0} clearProduct />
+                ) : (
+                  <ThreeScene accent="#9EF01A" secondary="#FF4D6D" psxMode />
+                )}
+                <AbsoluteFill
+                  style={{
+                    pointerEvents: "none",
+                    backgroundImage: "repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 3px, rgba(0,0,0,0.22) 4px)",
+                  }}
+                />
+              </AbsoluteFill>
+            ) : sc.visualMethod === "kinetic_editorial" ? (
+              <AbsoluteFill>
+                {pClips.length > 0 ? (
+                  <ChaoticClipScene srcName={sc.clipFile || pClips[idx % pClips.length]} whipDir={1} clearProduct />
+                ) : (
+                  <ThreeScene accent={pal.accent} secondary={pal.secondary} />
+                )}
+                {sc.label && idx < timeline.length - 1 ? (
+                  <AbsoluteFill style={{ paddingTop: 180, paddingLeft: 70, paddingRight: 130, alignItems: "center", pointerEvents: "none" }}>
+                    <div style={{ backgroundColor: "rgba(10,10,16,0.82)", border: `3px solid ${pal.accent}`, borderRadius: 20, padding: "14px 26px", color: "#fff", fontSize: 38, fontWeight: 900, textAlign: "center" }}>
+                      {sc.label}
+                    </div>
+                  </AbsoluteFill>
+                ) : null}
+              </AbsoluteFill>
+            ) : sc.visualMethod === "reaction_actor" ? (
+              sc.clipFile && rClips.includes(sc.clipFile) ? (
+                <ChaoticClipScene srcName={sc.clipFile} whipDir={-1} />
+              ) : reactionClips.length > 0 ? (
+                <ChaoticClipScene srcName={reactionClips[idx % reactionClips.length]} whipDir={-1} />
+              ) : (
+                <AnimatedCharacter2D emotion={sc.emotion || "frustration"} label={sc.label || ""} accent={pal.accent} secondary={pal.secondary} />
+              )
+            ) : (
+              pClips.length > 0 ? (
+                <ChaoticClipScene srcName={sc.clipFile || pClips[idx % pClips.length]} whipDir={idx % 2 === 0 ? 1 : -1} clearProduct />
+              ) : (
+                <ThreeScene accent={pal.accent} secondary={pal.secondary} />
+              )
+            )}
+          </Sequence>
+        ))}
+
+        {logoFiles.length > 0 ? (
+          <Sequence from={Math.round(ctaStart * 0.65)} durationInFrames={Math.max(15, durationInFrames - Math.round(ctaStart * 0.65))}>
+            <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", paddingTop: 155, paddingLeft: 70, paddingRight: 130, pointerEvents: "none" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 22, backgroundColor: "rgba(255,255,255,0.92)", padding: "10px 24px", borderRadius: 999 }}>
+                {logoFiles.map((lf, i) => (
+                  <Img key={i} src={staticFile(lf)} style={{ height: 38, width: "auto", objectFit: "contain" }} />
+                ))}
+              </div>
+            </AbsoluteFill>
+          </Sequence>
+        ) : null}
+
+        <WordSyncedCaptions captions={captions} accent={pal.accent} secondary="#000000" stopAtSec={ctaStart / fps} />
+
+        <Sequence from={ctaStart} durationInFrames={Math.max(15, durationInFrames - ctaStart)}>
+          <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingLeft: 70, paddingRight: 130, backgroundColor: "rgba(0,0,0,0.34)" }}>
+            <div style={{ fontSize: 78, fontWeight: 900, color: "#FFFFFF", textAlign: "center", textShadow: "0 6px 24px rgba(0,0,0,0.98)" }}>
+              Comment <span style={{ color: pal.accent }}>&ldquo;{ctaKeyword.toUpperCase()}&rdquo;</span>
+            </div>
+          </AbsoluteFill>
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
 
   // Style A: fast_montage (7-9s ultra-short rapid cuts, music-first, minimal IG-native text)
   if (layoutStyle === "fast_montage") {

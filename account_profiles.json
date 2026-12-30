@@ -1,0 +1,146 @@
+{
+  "accounts": {
+    "blenderg0at": {
+      "niche": "Blender & Unity 3D Anime Characters",
+      "brand": "kasujin",
+      "products": ["anime", "props"],
+      "audience": "Indie game devs, Blender/Unity animators",
+      "motivations": ["Expressive cutscenes without manual bone weight-painting", "Instant varied anime cast"],
+      "visual_identity": ["animated_character_2d", "three_js_cinematic", "meme_interrupt", "story_gif_arc"],
+      "sonic_direction": "modern_plug_rage_phonk_or_lofi",
+      "avoid": ["unreal", "ue5", "godot", "vroid", "ai"]
+    },
+    "kasuga.exe": {
+      "niche": "3D Anime Cutscenes & Action Game Devlogs",
+      "brand": "kasujin",
+      "products": ["anime"],
+      "audience": "Unity & Blender indie RPG/combat devs",
+      "motivations": ["Combat prototype polish", "Boss fight / story cutscene charisma"],
+      "visual_identity": ["three_js_cinematic", "story_gif_arc", "animated_character_2d"],
+      "sonic_direction": "high_energy_sub_bass",
+      "avoid": ["unreal", "ue5", "godot", "vroid", "ai"]
+    },
+    "blenderg0d": {
+      "niche": "Japanese Stylized Streets & Indie Game Worlds",
+      "brand": "kasuga",
+      "products": ["japanese", "buildings_45", "props"],
+      "audience": "Worldbuilders & cozy/stylized game devs",
+      "motivations": ["Cohesive Japanese neighborhoods & alley atmosphere"],
+      "visual_identity": ["three_js_cinematic", "kinetic_editorial", "psx_horror_crt"],
+      "sonic_direction": "chill_ambient_phonk",
+      "avoid": ["ai"]
+    },
+    "blendersauras": {
+      "niche": "Unity Anime Character & Combat Prototyping",
+      "brand": "kasujin",
+      "products": ["anime", "props"],
+      "audience": "Unity game developers & prototype builders",
+      "motivations": ["Skipping placeholder mannequins in playtests"],
+      "visual_identity": ["animated_character_2d", "fast_montage", "meme_interrupt"],
+      "sonic_direction": "snappy_perc_lofi",
+      "avoid": ["unreal", "ue5", "godot", "vroid", "ai"]
+    },
+    "blender.messiah": {
+      "niche": "Blender Animation & Funny Game-Dev Disasters",
+      "brand": "kasujin",
+      "products": ["anime", "props"],
+      "audience": "Solo hobby devs & game-jam creators",
+      "motivations": ["Absurd physics/character comedy resolved cleanly"],
+      "visual_identity": ["story_gif_arc", "animated_character_2d", "split_showcase"],
+      "sonic_direction": "brainrot_impact_comedy",
+      "avoid": ["unreal", "ue5", "godot", "vroid", "ai"]
+    },
+    "zero._.stories": {
+      "niche": "Unity Anime Storytelling & Visual Novels",
+      "brand": "kasujin",
+      "products": ["anime"],
+      "audience": "Narrative game devs & JRPG builders",
+      "motivations": ["Emotional facial expressions & diverse dialogue cast"],
+      "visual_identity": ["animated_character_2d", "story_hook", "three_js_cinematic"],
+      "sonic_direction": "dramatic_lofi_contrast",
+      "avoid": ["unreal", "ue5", "godot", "vroid", "ai"]
+    },
+    "unity3d_soup": {
+      "niche": "Unity Indie RPG & Combat Systems",
+      "brand": "kasujin",
+      "products": ["anime", "props"],
+      "audience": "Unity C# gameplay programmers",
+      "motivations": ["Dropping ready fighters & props over code prototypes"],
+      "visual_identity": ["split_showcase", "three_js_cinematic", "fast_montage"],
+      "sonic_direction": "crisp_electronic_montage",
+      "avoid": ["unreal", "ue5", "godot", "vroid", "ai"]
+    },
+    "mapi_.man": {
+      "niche": "Anime Indie Devlogs & Stylized Characters",
+      "brand": "kasujin",
+      "products": ["anime", "su3yaki"],
+      "audience": "Anime indie game creators",
+      "motivations": ["Standing out stylistically in trailer clips"],
+      "visual_identity": ["kinetic_editorial", "story_gif_arc", "native_raw"],
+      "sonic_direction": "clean_modern_indie",
+      "avoid": ["unreal", "ue5", "godot", "vroid", "ai"]
+    },
+    "thhe_m0nkey_man": {
+      "niche": "Combat Systems & Retro Shader Aesthetics",
+      "brand": "kasuga",
+      "products": ["su3yaki", "props", "buildings_50"],
+      "audience": "Indie combat & retro game devs",
+      "motivations": ["Instant PS1 crunch & gritty props"],
+      "visual_identity": ["psx_horror_crt", "fast_montage", "meme_interrupt"],
+      "sonic_direction": "dark_psx_sub_bass",
+      "avoid": ["ai"]
+    },
+    "psycho_.mask": {
+      "niche": "PSX Horror, Backrooms & Analog Horror",
+      "brand": "kasuga",
+      "products": ["buildings_50", "interior", "su3yaki"],
+      "audience": "Indie horror creators & PS1 horror fans",
+      "motivations": ["Eerie abandoned towns, backrooms hallways & CRT dithering"],
+      "visual_identity": ["psx_horror_crt", "three_js_cinematic", "story_hook"],
+      "sonic_direction": "analog_horror_riser",
+      "avoid": ["ai"]
+    },
+    "machine_menga": {
+      "niche": "Abandoned Urban Horror & Backrooms Environments",
+      "brand": "kasuga",
+      "products": ["buildings_50", "buildings_45", "interior"],
+      "audience": "Horror & survival level designers",
+      "motivations": ["Playable gritty streets without modeling 50 buildings"],
+      "visual_identity": ["psx_horror_crt", "kinetic_editorial", "native_raw"],
+      "sonic_direction": "tense_minimal_synth",
+      "avoid": ["ai"]
+    },
+    "gy0nkin": {
+      "niche": "Stylized Low-Poly Cities & @3DPolyFilms Showcase",
+      "brand": "kasuga",
+      "products": ["buildings_45", "props", "japanese"],
+      "audience": "Stylized 3D builders & low-poly fans",
+      "motivations": ["Populating stylized cities & streets rapidly"],
+      "visual_identity": ["three_js_cinematic", "split_showcase", "psx_horror_crt"],
+      "sonic_direction": "warm_lofi_groove",
+      "avoid": ["ai"]
+    },
+    "kasuga.gif": {
+      "niche": "PSX Turntables & Low-Poly Loops (Protected Standalone)",
+      "brand": "kasuga",
+      "products": ["props", "su3yaki", "buildings_50"],
+      "audience": "Retro PS1 art & 3D turntable fans",
+      "motivations": ["Clean hypnotic PSX asset loops"],
+      "visual_identity": ["psx_turntable_untouched"],
+      "sonic_direction": "instagram_native_music",
+      "avoid": ["ai"],
+      "protected_standalone": true
+    },
+    "su3yakii": {
+      "niche": "SU3YAKI PS1 Renderer Turntables (Protected Standalone)",
+      "brand": "kasuga",
+      "products": ["su3yaki", "props"],
+      "audience": "3D artists wanting 1-click PS1 dithering & CRT",
+      "motivations": ["Zero shader-node PS1 renders"],
+      "visual_identity": ["psx_turntable_untouched"],
+      "sonic_direction": "instagram_native_music",
+      "avoid": ["ai"],
+      "protected_standalone": true
+    }
+  }
+}

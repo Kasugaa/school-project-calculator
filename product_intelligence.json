@@ -1,0 +1,155 @@
+{
+  "anime": {
+    "name": "150+ Rigged 3D Anime Characters Bundle",
+    "cta_keyword": "ANIME",
+    "formats": "Blender (.blend) & Unity (.unitypackage)",
+    "verified_capabilities": [
+      "150+ game-ready, animation-ready 3D anime characters (students, NPCs, chibi, traditional outfits)",
+      "Working skeletons and facial expressions ready to animate",
+      "Direct import into Blender (.blend) and Unity (.unitypackage)"
+    ],
+    "buyer_motivations": [
+      "Making cutscenes or dialogue scenes feel alive with expressive faces instead of blank mannequins",
+      "Populating a town, school, or arena with varied characters instead of identical clones",
+      "Testing combat, movement, or story ideas with real anime characters right away",
+      "Delivering a client or team milestone on time without spending weeks building characters from scratch",
+      "Creating an anime trailer or portfolio piece that looks cohesive and polished"
+    ],
+    "common_frustrations": [
+      "Characters looking stiff, expressionless, or uncanny during emotional/action moments",
+      "Every NPC looking like the exact same person in a slightly different outfit",
+      "Losing creative momentum on character setup before ever building the actual scene"
+    ],
+    "objections": [
+      "Will it work in my software? (Yes: .blend and .unitypackage)",
+      "Are they actually animation-ready? (Yes: clean skeletons and facial expressions)"
+    ],
+    "why_buy_over_diy": "Saves weeks of modeling, texturing, and setting up skeletons and facial expressions for a full cast."
+  },
+  "props": {
+    "name": "170+ Game-Ready Props Pack",
+    "cta_keyword": "PROPS",
+    "formats": "FBX (Works in any 3D software or game engine)",
+    "verified_capabilities": [
+      "170+ modular low-poly and PSX props",
+      "Street clutter, furniture, crates, signs, and environment details",
+      "Clean UVs and ready-to-drop FBX files"
+    ],
+    "buyer_motivations": [
+      "Making an empty street, room, or alley feel lived-in and believable",
+      "Having enough everyday detail objects to dress multiple levels without repeating the same crate",
+      "Focusing on gameplay and lighting instead of modeling trash cans and street signs"
+    ],
+    "common_frustrations": [
+      "Levels feeling sterile and empty like an unfinished gray box",
+      "Running out of small environmental details that sell atmosphere"
+    ],
+    "objections": [
+      "Format compatibility (Universal FBX works in any 3D app or engine)"
+    ],
+    "why_buy_over_diy": "Eliminates weeks of tedious small-object modeling."
+  },
+  "su3yaki": {
+    "name": "SU3YAKI PS1 Renderer",
+    "cta_keyword": "PS1",
+    "formats": "Standalone 1-Click Tool for 3D Models & Blender Animations",
+    "verified_capabilities": [
+      "Authentic PS1 vertex jitter, dithering, and CRT effects in one click",
+      "Imports any 3D model or Blender animation with adjustable sliders and export",
+      "No 30-node compositor or shader setup required"
+    ],
+    "buyer_motivations": [
+      "Getting genuine 90s PlayStation crunch and CRT atmosphere on existing 3D renders or animations",
+      "Skipping fragile compositor node trees that break every time a scene changes"
+    ],
+    "common_frustrations": [
+      "Modern renders looking too clean and plastic for retro horror",
+      "Spending hours tweaking shader nodes that still look like a cheap pixel filter"
+    ],
+    "objections": [
+      "Does it work with my models? (Yes: imports 3D models and Blender animations)"
+    ],
+    "why_buy_over_diy": "Instant authentic PSX output without building custom shaders."
+  },
+  "buildings_45": {
+    "name": "45+ Buildings, Apartments & Houses Set",
+    "cta_keyword": "45",
+    "formats": "FBX (Works in any 3D software or game engine)",
+    "verified_capabilities": [
+      "45+ game-ready low-poly buildings, apartments, and houses",
+      "Lightweight geometry for town blocks and playable streets",
+      "Universal FBX format"
+    ],
+    "buyer_motivations": [
+      "Blocking out a full neighborhood or playable town quickly",
+      "Creating varied street silhouettes without modeling 40 facades by hand"
+    ],
+    "common_frustrations": [
+      "Streets looking like five identical boxes copy-pasted down a road"
+    ],
+    "objections": [
+      "Performance & format (lightweight FBX for any 3D app)"
+    ],
+    "why_buy_over_diy": "Builds an entire town block in minutes instead of months."
+  },
+  "buildings_50": {
+    "name": "50+ Modular Abandoned Buildings Pack",
+    "cta_keyword": "50",
+    "formats": "FBX (Works in any 3D software or game engine)",
+    "verified_capabilities": [
+      "50+ modular abandoned buildings and gritty urban structures",
+      "Storefronts, ruined apartments, and alleys for horror/survival maps",
+      "Universal FBX format"
+    ],
+    "buyer_motivations": [
+      "Creating eerie, run-down horror/survival cities with genuine atmosphere"
+    ],
+    "common_frustrations": [
+      "Modern clean buildings killing the tension in a horror map"
+    ],
+    "objections": [
+      "Format compatibility (Universal FBX)"
+    ],
+    "why_buy_over_diy": "Instant gritty urban environments ready for horror lighting."
+  },
+  "interior": {
+    "name": "Modular Interiors Vol 0",
+    "cta_keyword": "INTERIOR",
+    "formats": "FBX (Works in any 3D software or game engine)",
+    "verified_capabilities": [
+      "Modular rooms, hallways, offices, and backrooms-style corridors",
+      "Matching interior props and wall segments that snap together",
+      "Universal FBX format"
+    ],
+    "buyer_motivations": [
+      "Building multi-room indoor levels and eerie hallways that actually connect cleanly"
+    ],
+    "common_frustrations": [
+      "Misaligned walls, light leaks, and endless indoor corridor modeling"
+    ],
+    "objections": [
+      "Format compatibility (Universal FBX)"
+    ],
+    "why_buy_over_diy": "Snap together playable indoor layouts in minutes."
+  },
+  "japanese": {
+    "name": "30+ Japanese Houses, Forts & Apartments",
+    "cta_keyword": "JAPANESE",
+    "formats": "FBX (Works in any 3D software or game engine)",
+    "verified_capabilities": [
+      "30+ traditional and modern Japanese houses, forts, shrines, and apartments",
+      "Authentic PSX/low-poly rooftops, sliding doors, and street details",
+      "Universal FBX format"
+    ],
+    "buyer_motivations": [
+      "Capturing authentic Japanese street and shrine architecture without months of reference modeling"
+    ],
+    "common_frustrations": [
+      "Generic western assets breaking the vibe of a Japanese-inspired setting"
+    ],
+    "objections": [
+      "Format compatibility (Universal FBX)"
+    ],
+    "why_buy_over_diy": "Authentic rooftops and street architecture ready to drop in."
+  }
+}

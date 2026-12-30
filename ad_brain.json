@@ -1,0 +1,21 @@
+{
+  "angle_scores": {
+    "crash": 1.0,
+    "ghosted": 3.5,
+    "clock": 1.0
+  },
+  "ads": [],
+  "style_scores": {
+    "story_gif_arc": 1.0,
+    "native_raw": 1.0,
+    "fast_montage": 1.0,
+    "story_hook": 1.0,
+    "split_showcase": 1.0,
+    "meme_interrupt": 1.0
+  },
+  "used_scripts": [
+    "It\u2019s 4 AM. Toby\u2019s grand finale needs a weeping crowd. Instead, he\u2019s got fifty identical, blank-faced statues staring into the void. It\u2019s less 'tragedy,' more 'nightmare fuel.' He hits 'randomize' hoping for a miracle. Mistake. The clones start sinking through the floor, pulling glitchy screaming faces. It looks less like a crowd and more like a corrupted save file. Deadline in six hours. He can\u2019t build fifty unique NPCs from scratch. He can\u2019t even make them look like they care. The tragedy feels like a malware warning. He needs variety. Distinct faces. Real emotion. Not just gray blocks. He needs a crowd that actually feels alive to carry the grief. He imports the full bundle. 150+ ready-to-animate characters. Students, NPCs, chibi variants. All rigged, all expressive. No manual bone setup. Just drop and go. The crowd finally looks like it matters. Toby sips his cold coffee, smiles, and hits render. If you\u2019re tired of cloning, Comment ANIME to get the bundle link.",
+    "Your 3 AM horror alley looks like a cardboard box. Six hours left and you are still unwrapping brick textures. Playtesters feel zero tension when the skyline repeats. Drop in 50+ PSX horror buildings built for instant dread. Ship the nightmare faster. Comment PSX50.",
+    "Empty room equals instant refund. Stop modeling rusty dumpsters one vertex at a time. 170+ low-poly vending machines, crates, signage, and grime. Fill every corner tonight. Comment PROPS170."
+  ]
+}

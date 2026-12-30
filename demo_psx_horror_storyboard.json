@@ -1,0 +1,57 @@
+{
+  "core_premise": "A solo horror game dev builds an eerie 2 AM rainy street, only to realize every building window is an identical flat cube until dropping in 50+ weathered PSX city blocks.",
+  "target_buyer": "PSX / Retro Horror Game Developer",
+  "buyer_motivation": "Creating oppressive retro 1998 city atmosphere quickly without hand-UVing 50 derelict buildings",
+  "layout_style": "storyboard_director",
+  "product": "buildings_50",
+  "cta_keyword": "PSX50",
+  "beats": [
+    {
+      "stage": "hook",
+      "duration_sec": 2.4,
+      "visual_method": "psx_horror_crt",
+      "narration": "Your 3 AM horror alley looks like a cardboard box.",
+      "reaction_emotion": "dread",
+      "visual_concept": "CRT static alley reveal with flat placeholder geometry",
+      "sfx_intent": "horror_tension_riser"
+    },
+    {
+      "stage": "story_development",
+      "duration_sec": 2.4,
+      "visual_method": "animated_character_2d",
+      "on_screen_text": "2 AM UV GRID PAIN",
+      "narration": "Six hours left and you are still unwrapping brick textures.",
+      "reaction_emotion": "frustration",
+      "visual_concept": "Exhausted dev character staring at blank UV grid",
+      "sfx_intent": "digital_glitch_cut"
+    },
+    {
+      "stage": "conflict",
+      "duration_sec": 2.2,
+      "visual_method": "three_js_cinematic",
+      "narration": "Playtesters feel zero tension when the skyline repeats.",
+      "reaction_emotion": "suspense",
+      "visual_concept": "3D retro wireframe camera orbit closing into empty lot",
+      "sfx_intent": "horror_tension_riser"
+    },
+    {
+      "stage": "product_reveal",
+      "duration_sec": 2.8,
+      "visual_method": "product_showcase",
+      "narration": "Drop in 50+ PSX horror buildings built for instant dread.",
+      "reaction_emotion": "realization",
+      "visual_concept": "Weathered PSX apartment blocks, neon signs, fire escapes",
+      "sfx_intent": "modern_reveal_drop"
+    },
+    {
+      "stage": "cta",
+      "duration_sec": 2.2,
+      "visual_method": "kinetic_editorial",
+      "narration": "Ship the nightmare faster. Comment PSX50.",
+      "reaction_emotion": "proud",
+      "visual_concept": "Sharp editorial callout for Blender, Unity, Unreal FBX pack",
+      "sfx_intent": "clean_pop_confirm"
+    }
+  ],
+  "full_script": "Your 3 AM horror alley looks like a cardboard box. Six hours left and you are still unwrapping brick textures. Playtesters feel zero tension when the skyline repeats. Drop in 50+ PSX horror buildings built for instant dread. Ship the nightmare faster. Comment PSX50."
+}

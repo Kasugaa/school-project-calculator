@@ -1,0 +1,426 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-30",
+  "sounds": [
+    {
+      "id": "modern_808_sub_hit",
+      "filename": "modern_808_sub_hit.wav",
+      "path": "ad_studio/sfx/modern/modern_808_sub_hit.wav",
+      "source": "ad_studio_procedural_dsp",
+      "license": "CC0-1.0 (self-authored original synthesis)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 0.65,
+      "category": "impact_bass",
+      "style": "modern_phonk_sub",
+      "mood": "heavy_punch",
+      "intensity": 0.9,
+      "suitable_scenes": [
+        "hook",
+        "product_reveal"
+      ],
+      "intents": [
+        "sub_hit",
+        "modern_reveal_drop"
+      ],
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "trend_status": "modern_2027_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "digital_glitch_snap",
+      "filename": "digital_glitch_snap.wav",
+      "path": "ad_studio/sfx/modern/digital_glitch_snap.wav",
+      "source": "ad_studio_procedural_dsp",
+      "license": "CC0-1.0 (self-authored original synthesis)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 0.28,
+      "category": "digital_glitch",
+      "style": "glitch_cut",
+      "mood": "chaotic_tech",
+      "intensity": 0.85,
+      "suitable_scenes": [
+        "conflict",
+        "story_development"
+      ],
+      "intents": [
+        "glitch_interrupt"
+      ],
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "trend_status": "modern_2027_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "clean_whip_whoosh",
+      "filename": "clean_whip_whoosh.wav",
+      "path": "ad_studio/sfx/modern/clean_whip_whoosh.wav",
+      "source": "ad_studio_procedural_dsp",
+      "license": "CC0-1.0 (self-authored original synthesis)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 0.36,
+      "category": "transition",
+      "style": "clean_air_swipe",
+      "mood": "fast_paced",
+      "intensity": 0.65,
+      "suitable_scenes": [
+        "story_development",
+        "desire"
+      ],
+      "intents": [
+        "whoosh_clean"
+      ],
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "trend_status": "modern_2027_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "crisp_ui_pop",
+      "filename": "crisp_ui_pop.wav",
+      "path": "ad_studio/sfx/modern/crisp_ui_pop.wav",
+      "source": "ad_studio_procedural_dsp",
+      "license": "CC0-1.0 (self-authored original synthesis)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 0.14,
+      "category": "ui_pop",
+      "style": "clean_modern_pop",
+      "mood": "bright_snappy",
+      "intensity": 0.6,
+      "suitable_scenes": [
+        "cta",
+        "desire"
+      ],
+      "intents": [
+        "clean_pop_confirm"
+      ],
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "trend_status": "modern_2027_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "horror_tension_riser",
+      "filename": "horror_tension_riser.wav",
+      "path": "ad_studio/sfx/modern/horror_tension_riser.wav",
+      "source": "ad_studio_procedural_dsp",
+      "license": "CC0-1.0 (self-authored original synthesis)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 1.45,
+      "category": "riser_suspense",
+      "style": "analog_horror_riser",
+      "mood": "tense_eerie",
+      "intensity": 0.82,
+      "suitable_scenes": [
+        "desire",
+        "conflict"
+      ],
+      "intents": [
+        "horror_riser",
+        "tension_riser"
+      ],
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "trend_status": "modern_2027_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "modern_reveal_drop",
+      "filename": "modern_reveal_drop.wav",
+      "path": "ad_studio/sfx/modern/modern_reveal_drop.wav",
+      "source": "ad_studio_procedural_dsp",
+      "license": "CC0-1.0 (self-authored original synthesis)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 0.85,
+      "category": "reveal_drop",
+      "style": "modern_bass_drop",
+      "mood": "confident_payoff",
+      "intensity": 0.9,
+      "suitable_scenes": [
+        "product_reveal"
+      ],
+      "intents": [
+        "modern_reveal_drop"
+      ],
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "trend_status": "modern_2027_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "vine-boom",
+      "filename": "vine-boom.mp3",
+      "path": "ad_studio/sfx/vine-boom.mp3",
+      "source": "myinstants_curated",
+      "license": "meme_reference_clip (verify per commercial campaign)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 1.0,
+      "category": "impact_bass",
+      "style": "internet_native_meme",
+      "mood": "deep distorted thud impact",
+      "intensity": 0.7,
+      "suitable_scenes": [
+        "hook",
+        "conflict"
+      ],
+      "intents": [
+        "sub_hit"
+      ],
+      "account_relevance": [
+        "kasujin",
+        "kasuga",
+        "su3yaki"
+      ],
+      "trend_status": "modern_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "rizz",
+      "filename": "rizz.mp3",
+      "path": "ad_studio/sfx/rizz.mp3",
+      "source": "myinstants_curated",
+      "license": "meme_reference_clip (verify per commercial campaign)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 1.0,
+      "category": "smooth_sting",
+      "style": "internet_native_meme",
+      "mood": "clean smooth synth sting",
+      "intensity": 0.6,
+      "suitable_scenes": [
+        "desire",
+        "product_reveal"
+      ],
+      "intents": [
+        "absurd_interrupt"
+      ],
+      "account_relevance": [
+        "kasujin",
+        "kasuga",
+        "su3yaki"
+      ],
+      "trend_status": "modern_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "metal-pipe-clang",
+      "filename": "metal-pipe-clang.mp3",
+      "path": "ad_studio/sfx/metal-pipe-clang.mp3",
+      "source": "myinstants_curated",
+      "license": "meme_reference_clip (verify per commercial campaign)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 1.0,
+      "category": "absurd_interrupt",
+      "style": "internet_native_meme",
+      "mood": "loud metallic slapstick interrupt",
+      "intensity": 0.9,
+      "suitable_scenes": [
+        "conflict",
+        "brainrot"
+      ],
+      "intents": [
+        "absurd_interrupt"
+      ],
+      "account_relevance": [
+        "kasujin",
+        "kasuga",
+        "su3yaki"
+      ],
+      "trend_status": "modern_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "capcut-explosion",
+      "filename": "capcut-explosion.mp3",
+      "path": "ad_studio/sfx/capcut-explosion.mp3",
+      "source": "myinstants_curated",
+      "license": "meme_reference_clip (verify per commercial campaign)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 1.0,
+      "category": "kinetic_impact",
+      "style": "internet_native_meme",
+      "mood": "punchy transition boom",
+      "intensity": 0.85,
+      "suitable_scenes": [
+        "hook",
+        "product_reveal"
+      ],
+      "intents": [
+        "absurd_interrupt"
+      ],
+      "account_relevance": [
+        "kasujin",
+        "kasuga",
+        "su3yaki"
+      ],
+      "trend_status": "modern_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "punch",
+      "filename": "punch.mp3",
+      "path": "ad_studio/sfx/punch.mp3",
+      "source": "myinstants_curated",
+      "license": "meme_reference_clip (verify per commercial campaign)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 1.0,
+      "category": "hard_cut_hit",
+      "style": "internet_native_meme",
+      "mood": "tight punchy cut impact",
+      "intensity": 0.8,
+      "suitable_scenes": [
+        "hook",
+        "conflict"
+      ],
+      "intents": [
+        "absurd_interrupt"
+      ],
+      "account_relevance": [
+        "kasujin",
+        "kasuga",
+        "su3yaki"
+      ],
+      "trend_status": "modern_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "ding",
+      "filename": "ding.mp3",
+      "path": "ad_studio/sfx/ding.mp3",
+      "source": "myinstants_curated",
+      "license": "meme_reference_clip (verify per commercial campaign)",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "duration": 1.0,
+      "category": "ui_confirm",
+      "style": "internet_native_meme",
+      "mood": "bright chime confirm",
+      "intensity": 0.6,
+      "suitable_scenes": [
+        "cta"
+      ],
+      "intents": [
+        "clean_pop_confirm"
+      ],
+      "account_relevance": [
+        "kasujin",
+        "kasuga",
+        "su3yaki"
+      ],
+      "trend_status": "modern_active",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "spongebob-fail",
+      "filename": "spongebob-fail.mp3",
+      "path": "ad_studio/sfx/spongebob-fail.mp3",
+      "source": "myinstants_legacy",
+      "license": "legacy_meme_clip",
+      "commercial_permission": false,
+      "attribution_required": false,
+      "duration": 1.5,
+      "category": "comedy_legacy",
+      "style": "legacy_2010s_meme",
+      "mood": "2010s SpongeBob fail sting (legacy only)",
+      "intensity": 0.7,
+      "suitable_scenes": [
+        "legacy_only"
+      ],
+      "intents": [],
+      "account_relevance": [],
+      "trend_status": "deprecated_legacy",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "undertakers-bell",
+      "filename": "undertakers-bell.mp3",
+      "path": "ad_studio/sfx/undertakers-bell.mp3",
+      "source": "myinstants_legacy",
+      "license": "legacy_meme_clip",
+      "commercial_permission": false,
+      "attribution_required": false,
+      "duration": 1.5,
+      "category": "dramatic_legacy",
+      "style": "legacy_2010s_meme",
+      "mood": "Classic bell sting (legacy only)",
+      "intensity": 0.7,
+      "suitable_scenes": [
+        "legacy_only"
+      ],
+      "intents": [],
+      "account_relevance": [],
+      "trend_status": "deprecated_legacy",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "among-us-reveal",
+      "filename": "among-us-reveal.mp3",
+      "path": "ad_studio/sfx/among-us-reveal.mp3",
+      "source": "myinstants_legacy",
+      "license": "legacy_meme_clip",
+      "commercial_permission": false,
+      "attribution_required": false,
+      "duration": 1.5,
+      "category": "gaming_legacy",
+      "style": "legacy_2010s_meme",
+      "mood": "2020 Among Us reveal sting (legacy only)",
+      "intensity": 0.7,
+      "suitable_scenes": [
+        "legacy_only"
+      ],
+      "intents": [],
+      "account_relevance": [],
+      "trend_status": "deprecated_legacy",
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "anime-wow",
+      "filename": "anime-wow.mp3",
+      "path": "ad_studio/sfx/anime-wow.mp3",
+      "source": "myinstants_legacy",
+      "license": "legacy_meme_clip",
+      "commercial_permission": false,
+      "attribution_required": false,
+      "duration": 1.5,
+      "category": "anime_legacy",
+      "style": "legacy_2010s_meme",
+      "mood": "Classic anime wow vocal (legacy only)",
+      "intensity": 0.7,
+      "suitable_scenes": [
+        "legacy_only"
+      ],
+      "intents": [],
+      "account_relevance": [],
+      "trend_status": "deprecated_legacy",
+      "verification_date": "2026-12-30"
+    }
+  ]
+}

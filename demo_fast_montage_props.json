@@ -1,0 +1,47 @@
+{
+  "core_premise": "Fast-cut punchy montage comparing an awkward empty concrete room against a cluttered lived-in retro gas station packed with 170+ PSX props.",
+  "target_buyer": "Indie Environment Artist & Horror Dev",
+  "buyer_motivation": "Breaking sterile empty-room syndrome with believable environmental clutter",
+  "layout_style": "fast_montage",
+  "product": "props",
+  "cta_keyword": "PROPS170",
+  "beats": [
+    {
+      "stage": "hook",
+      "duration_sec": 2.0,
+      "visual_method": "kinetic_editorial",
+      "narration": "Empty room equals instant refund.",
+      "reaction_emotion": "shock",
+      "visual_concept": "Harsh kinetic warning slate over empty floor",
+      "sfx_intent": "sub_hit"
+    },
+    {
+      "stage": "story_development",
+      "duration_sec": 2.0,
+      "visual_method": "three_js_cinematic",
+      "narration": "Stop modeling rusty dumpsters one vertex at a time.",
+      "reaction_emotion": "confusion",
+      "visual_concept": "Spinning retro poly showcase prop",
+      "sfx_intent": "digital_glitch_cut"
+    },
+    {
+      "stage": "product_reveal",
+      "duration_sec": 2.4,
+      "visual_method": "product_showcase",
+      "narration": "170+ low-poly vending machines, crates, signage, and grime.",
+      "reaction_emotion": "relief",
+      "visual_concept": "Rapid showcase of gritty retro street and interior props",
+      "sfx_intent": "modern_reveal_drop"
+    },
+    {
+      "stage": "cta",
+      "duration_sec": 2.0,
+      "visual_method": "kinetic_editorial",
+      "narration": "Fill every corner tonight. Comment PROPS170.",
+      "reaction_emotion": "proud",
+      "visual_concept": "Clean high-contrast CTA card",
+      "sfx_intent": "clean_pop_confirm"
+    }
+  ],
+  "full_script": "Empty room equals instant refund. Stop modeling rusty dumpsters one vertex at a time. 170+ low-poly vending machines, crates, signage, and grime. Fill every corner tonight. Comment PROPS170."
+}
