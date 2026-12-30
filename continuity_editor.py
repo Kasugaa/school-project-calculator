@@ -180,8 +180,11 @@ def run_automated_scene_workflow(
 
         # If local coverage is thin for this shot and network is permitted, query cached permitted sources
         if len(local_hits) < 1 and allow_network:
-            for q in (shot.get("queries") or [])[:2]:
-                remote_hits = search_footage_cached(q, limit_per_source=2, allow_network=True)
+            queries_to_try = list(dict.fromkeys([*(shot.get("queries") or [])[:2], str(shot.get("subject") or "")]))
+            for q in queries_to_try:
+                if not q:
+                    continue
+                remote_hits = search_footage_cached(q, limit_per_source=3, allow_network=True)
                 for cand in remote_hits[:2]:
                     cat = "animals" if shot["subject"] in {"duck", "dog", "cat", "bird"} else (
                         "street_scenes" if rec["environment"]["environment_name"] == "street" else "miscellaneous"

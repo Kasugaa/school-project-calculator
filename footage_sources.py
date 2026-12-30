@@ -157,14 +157,14 @@ def _is_commercial_license_string(license_text: str) -> tuple[bool, bool]:
     return False, True
 
 
-def search_wikimedia_videos(query: str, limit: int = 6, timeout: int = 15) -> list[dict[str, Any]]:
+def search_wikimedia_videos(query: str, limit: int = 8, timeout: int = 15) -> list[dict[str, Any]]:
     """Query official Wikimedia Commons Action API for WebM/OGV videos with license metadata (no API key)."""
     if not _budget_ok("wikimedia_commons"):
         return []
-    enc = urllib.parse.quote_plus(query.strip())
+    enc = urllib.parse.quote_plus(f"{query.strip()} webm")
     url = (
         f"https://commons.wikimedia.org/w/api.php?action=query&generator=search"
-        f"&gsrnamespace=6&gsrsearch=filetype:webm+{enc}&gsrlimit={max(1, min(12, limit))}"
+        f"&gsrnamespace=6&gsrsearch={enc}&gsrlimit={max(4, min(15, limit * 2))}"
         f"&prop=imageinfo&iiprop=url|mime|size|extmetadata"
         f"&iiextmetadatafilter=LicenseShortName|UsageTerms|LicenseUrl|Artist&format=json"
     )
@@ -177,6 +177,9 @@ def search_wikimedia_videos(query: str, limit: int = 6, timeout: int = 15) -> li
             ii = (pg.get("imageinfo") or [{}])[0]
             file_url = str(ii.get("url") or "").strip()
             mime = str(ii.get("mime") or "").lower()
+            size_b = int(ii.get("size") or 0)
+            if size_b > 45_000_000:
+                continue
             if not file_url or ("video" not in mime and not file_url.lower().endswith((".webm", ".ogv", ".mp4"))):
                 continue
             ext = ii.get("extmetadata") or {}
@@ -202,6 +205,8 @@ def search_wikimedia_videos(query: str, limit: int = 6, timeout: int = 15) -> li
                 "attribution_text": f"{artist} ({lic_short}) via Wikimedia Commons" if artist else f"{lic_short} via Wikimedia Commons",
                 "query": query,
             })
+            if len(results) >= limit:
+                break
         return results
     except Exception:
         return []
@@ -211,7 +216,9 @@ def search_archive_org_videos(query: str, limit: int = 5, timeout: int = 15) -> 
     """Query Internet Archive public domain / CC0 moving images via official search + MDAPI (no API key)."""
     if not _budget_ok("archive_org"):
         return []
-    q_full = urllib.parse.quote_plus(f"({query.strip()}) AND mediatype:movies AND (licenseurl:*publicdomain* OR licenseurl:*zero* OR collection:prelinger)")
+    q_full = urllib.parse.quote_plus(
+        f"title:({query.strip()}) AND mediatype:movies AND (licenseurl:*publicdomain* OR licenseurl:*zero* OR licenseurl:*creativecommons.org/licenses/by/* OR collection:prelinger)"
+    )
     search_url = (
         f"https://archive.org/advancedsearch.php?q={q_full}"
         f"&fl[]=identifier,title,licenseurl,description&rows={max(1, min(8, limit))}&page=1&output=json"
