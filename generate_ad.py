@@ -35,6 +35,7 @@ from ad_brain import (  # noqa: E402
     record_used_script,
     save_ad_brain,
 )
+from model_router import ModelRouter  # noqa: E402
 from music_intelligence import select_approved_local_music  # noqa: E402
 from quality_critic import evaluate_video_quality  # noqa: E402
 from sonic_intelligence import (  # noqa: E402
@@ -784,6 +785,62 @@ def _download_drive_clips(
     return paths
 
 
+def _download_drive_reaction_clips(
+    drive: Any,
+    root_folder_id: str,
+    dest_dir: Path,
+    max_clips: int = 3,
+) -> list[Path]:
+    from googleapiclient.http import MediaIoBaseDownload
+
+    q_folders = (
+        f"'{root_folder_id}' in parents "
+        f"and mimeType='application/vnd.google-apps.folder' and trashed=false"
+    )
+    subfolders = drive.files().list(q=q_folders, pageSize=50, fields="files(id,name)").execute().get("files", [])
+    r_folder = next((str(f["id"]) for f in subfolders if "reaction" in str(f.get("name") or "").lower()), "")
+    if not r_folder:
+        return []
+    q_media = (
+        f"'{r_folder}' in parents and "
+        f"(mimeType contains 'video/' or mimeType contains 'image/') and trashed=false"
+    )
+    files = drive.files().list(q=q_media, pageSize=30, fields="files(id,name)").execute().get("files", [])
+    random.shuffle(files)
+    paths: list[Path] = []
+    for item in files[:max_clips]:
+        out = dest_dir / f"react_{item['name']}"
+        req = drive.files().get_media(fileId=item["id"])
+        with out.open("wb") as fp:
+            dl = MediaIoBaseDownload(fp, req)
+            done = False
+            while not done:
+                _, done = dl.next_chunk()
+        paths.append(out)
+    return paths
+
+
+def _sync_scene_durations_to_voice(
+    scenes: list[dict[str, Any]],
+    total_voice_dur: float,
+    cta_tail_sec: float = 1.3,
+) -> list[dict[str, Any]]:
+    """Sync scene lengths to exact word distribution across spoken audio + CTA hold."""
+    if not scenes:
+        return scenes
+    word_counts = [max(3, len(str(sc.get("narration") or "").split())) for sc in scenes]
+    total_words = float(sum(word_counts))
+    synced: list[dict[str, Any]] = []
+    for idx, (sc, wc) in enumerate(zip(scenes, word_counts)):
+        copy_sc = dict(sc)
+        dur = round((wc / total_words) * total_voice_dur, 2)
+        if idx == len(scenes) - 1:
+            dur = round(dur + cta_tail_sec, 2)
+        copy_sc["duration_sec"] = max(1.5, dur)
+        synced.append(copy_sc)
+    return synced
+
+
 def _download_random_music(drive: Any, music_folder_id: str, dest_dir: Path) -> Path | None:
     from googleapiclient.http import MediaIoBaseDownload
 
@@ -965,12 +1022,27 @@ def render_video_remotion(
 
     remotion_scenes: list[dict[str, Any]] = []
     if scenes:
+        router: ModelRouter | None = None
         for s_idx, sc in enumerate(scenes):
             sc_sfx_intent = str(((sc.get("audio_plan") or {}).get("sfx_intent")) or "whoosh_clean")
             sc_sfx_name = _stage_intent_sfx(sc_sfx_intent, f"sc_sfx_{s_idx:02d}")
             v_method = str(sc.get("visual_method") or "kinetic_editorial")
             clip_ref = ""
-            if v_method == "reaction_actor" and staged_reactions:
+            if v_method == "ai_scene_frame":
+                if router is None:
+                    router = ModelRouter()
+                visual_desc = str(sc.get("visual_concept") or sc.get("narration") or product_key).strip()
+                gen_prompt = f"Stylized cinematic 9:16 vertical frame, bold dramatic lighting, {visual_desc}"
+                generated_path, gen_src = router.generate_image(
+                    gen_prompt,
+                    public_dir / f"ai_frame_{s_idx:02d}.jpg",
+                    width=720,
+                    height=1280,
+                    seed=100 + s_idx * 17,
+                )
+                print(f"  [ai_scene_frame:{s_idx+1}] generated via {gen_src} -> {generated_path.name}")
+                clip_ref = generated_path.name
+            elif v_method == "reaction_actor" and staged_reactions:
                 clip_ref = staged_reactions[s_idx % len(staged_reactions)]
             elif staged_clips:
                 clip_ref = staged_clips[s_idx % len(staged_clips)]
@@ -1175,6 +1247,8 @@ def main() -> int:
             else:
                 if drive and raw_folder:
                     clips = _download_drive_clips(drive, raw_folder, pkey, wdir)
+                    if len(reaction_clips) < 3:
+                        reaction_clips.extend(_download_drive_reaction_clips(drive, raw_folder, wdir))
                 elif raw_folder:
                     clips = _download_public_drive_clips(raw_folder, pkey, wdir)
                 else:
@@ -1212,6 +1286,10 @@ def main() -> int:
                     timings = estimate_word_timings(script, dur)
                 voice_input = master_voice_audio(mp3_path, wdir / f"{pkey}_master.mp3")
 
+            total_video_dur = dur + (1.3 if voice_input else 0.0)
+            if scene_list:
+                scene_list = _sync_scene_durations_to_voice(scene_list, dur, cta_tail_sec=(1.3 if voice_input else 0.0))
+
             music_meta: dict[str, Any] = {"approved": True, "commercial_rights": "synthesized_fallback"}
             music_file = Path(args.music_path) if args.music_path else (
                 _download_random_music(drive, music_folder, wdir) if (drive and music_folder) else None
@@ -1221,9 +1299,9 @@ def main() -> int:
                 m_dirs = ([Path(music_env_dir)] if music_env_dir else []) + [BASE_DIR / "music"]
                 music_file, music_meta = select_approved_local_music(m_dirs, style=layout_style)
             if not music_file:
-                music_file = _generate_ambient_beat_mp3(wdir / "ambient_fallback.mp3", max(8.0, dur + 0.5))
+                music_file = _generate_ambient_beat_mp3(wdir / "ambient_fallback.mp3", max(8.0, total_video_dur + 0.5))
             if music_file and music_file.exists():
-                music_file = master_background_music(music_file, wdir / "music_master.mp3", dur, duck_for_voice=bool(voice_input))
+                music_file = master_background_music(music_file, wdir / "music_master.mp3", total_video_dur, duck_for_voice=bool(voice_input))
 
             use_remotion = (
                 args.renderer == "remotion"
@@ -1232,13 +1310,13 @@ def main() -> int:
             if use_remotion:
                 render_video_remotion(
                     clips, pkey, pcfg["cta_keyword"], out_mp4,
-                    music_path=music_file, voice_mp3=voice_input, duration_sec=dur,
+                    music_path=music_file, voice_mp3=voice_input, duration_sec=total_video_dur,
                     reaction_paths=reaction_clips, captions=timings, layout_style=layout_style,
                     scenes=scene_list,
                 )
             else:
                 build_ass_subtitles(timings, script, dur, ass_path, cta_keyword=pcfg["cta_keyword"])
-                render_video_ffmpeg(clips, voice_input, ass_path, out_mp4, music_path=music_file, fixed_duration=dur)
+                render_video_ffmpeg(clips, voice_input, ass_path, out_mp4, music_path=music_file, fixed_duration=total_video_dur)
 
             qc_report = evaluate_video_quality(out_mp4, storyboard=supplied_story, use_vision_model=False)
             meta_json.write_text(json.dumps({

@@ -42,6 +42,7 @@ VALID_EMOTIONS = (
 )
 
 SCENE_METHODS = (
+    "ai_scene_frame",
     "animated_character_2d",
     "three_js_cinematic",
     "psx_horror_crt",
@@ -232,12 +233,12 @@ def enrich_scene_blueprint(
 
     beats = list(story.get("beats") or [])
     method_by_stage = {
-        "hook": "psx_horror_crt" if is_psx else "animated_character_2d",
-        "story_development": "animated_character_2d" if not is_psx else "three_js_cinematic",
+        "hook": "psx_horror_crt" if is_psx else "ai_scene_frame",
+        "story_development": "three_js_cinematic",
         "conflict": "reaction_actor",
-        "desire": "kinetic_editorial",
+        "desire": "animated_character_2d",
         "product_reveal": "product_showcase",
-        "cta": "three_js_cinematic" if product_key == "su3yaki" else "product_showcase",
+        "cta": "product_showcase",
     }
     sfx_intent_by_stage = {
         "hook": "sub_hit",
@@ -331,7 +332,7 @@ def batch_write_storyboards(
     cta_kw = intel["cta_keyword"]
     caps = "; ".join(intel.get("verified_capabilities") or [])
     prompt = (
-        f"BATCH SCRIPTWRITING & VISUAL DIRECTION — Write {len(premises)} tight storyboards (42-62 words narration each).\n"
+        f"BATCH SCRIPTWRITING & VISUAL DIRECTION — Write {len(premises)} ultra-tight 14-18 second storyboards (38-52 words TOTAL narration each, 4-5 snappy beats; last 2 beats showcase the product).\n"
         f"PLAYBOOK:\n{playbook[:1800]}\n\n"
         f"PRODUCT: {intel['name']} ({intel['formats']})\nCAPABILITIES: {caps}\n"
         f"SELECTED PREMISES:\n{json.dumps(premises, indent=2)}\n\n"

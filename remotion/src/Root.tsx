@@ -33,7 +33,7 @@ export const RemotionRoot: React.FC = () => {
       height={1920}
       defaultProps={defaultProps as unknown as Record<string, unknown>}
       calculateMetadata={({ props }) => {
-        const dur = Math.max(6, Math.min(45, Number(props.durationSec) || 10.0));
+        const dur = Math.max(6, Math.min(60, Number(props.durationSec) || 10.0));
         return {
           durationInFrames: Math.round(dur * 30),
           fps: 30,

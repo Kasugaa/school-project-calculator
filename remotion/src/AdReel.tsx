@@ -23,7 +23,7 @@ export interface WordTiming {
 export interface SceneSpec {
   stage: string;
   durationSec: number;
-  visualMethod: "animated_character_2d" | "three_js_cinematic" | "psx_horror_crt" | "kinetic_editorial" | "reaction_actor" | "product_showcase";
+  visualMethod: "ai_scene_frame" | "animated_character_2d" | "three_js_cinematic" | "psx_horror_crt" | "kinetic_editorial" | "reaction_actor" | "product_showcase";
   emotion?: EmotionState;
   label?: string;
   clipFile?: string;
@@ -57,6 +57,68 @@ const PALETTES = [
 ];
 
 const isVideoExt = (name: string) => /\.(mp4|mov|webm|mkv)$/i.test(name);
+
+const KenBurnsIllustration: React.FC<{ srcName: string; label?: string; accent: string }> = ({
+  srcName,
+  label = "",
+  accent,
+}) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const zoom = interpolate(frame, [0, Math.max(30, durationInFrames)], [1.0, 1.16], { extrapolateRight: "clamp" });
+  const panY = interpolate(frame, [0, Math.max(30, durationInFrames)], [12, -16], { extrapolateRight: "clamp" });
+  const src = staticFile(srcName);
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#08080e", overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: `scale(${zoom}) translateY(${panY}px)` }}>
+        {isVideoExt(srcName) ? (
+          <OffthreadVideo src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} muted />
+        ) : (
+          <Img src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        )}
+      </AbsoluteFill>
+      <AbsoluteFill
+        style={{
+          background: "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.08) 40%, rgba(0,0,0,0.72) 100%)",
+        }}
+      />
+      {label ? (
+        <AbsoluteFill style={{ paddingTop: 155, paddingLeft: 70, paddingRight: 120, alignItems: "center", pointerEvents: "none" }}>
+          <div style={{ backgroundColor: "rgba(10,10,18,0.85)", border: `3px solid ${accent}`, borderRadius: 16, padding: "10px 22px", color: "#fff", fontSize: 32, fontWeight: 900, letterSpacing: 1 }}>
+            {label}
+          </div>
+        </AbsoluteFill>
+      ) : null}
+    </AbsoluteFill>
+  );
+};
+
+const MultiCutProductScene: React.FC<{
+  clips: string[];
+  startIdx?: number;
+  cutSec?: number;
+}> = ({ clips, startIdx = 0, cutSec = 1.5 }) => {
+  const { fps, durationInFrames } = useVideoConfig();
+  if (clips.length === 0) return null;
+  const cutFrames = Math.max(24, Math.round(fps * cutSec));
+  const cuts = Math.max(1, Math.ceil(durationInFrames / cutFrames));
+  return (
+    <AbsoluteFill>
+      {Array.from({ length: cuts }).map((_, cIdx) => {
+        const from = cIdx * cutFrames;
+        const dur = Math.min(cutFrames, durationInFrames - from);
+        if (dur <= 0) return null;
+        const chosen = clips[(startIdx + cIdx) % clips.length];
+        return (
+          <Sequence key={`mc-${cIdx}`} from={from} durationInFrames={dur}>
+            <ChaoticClipScene srcName={chosen} whipDir={cIdx % 2 === 0 ? 1 : -1} clearProduct />
+          </Sequence>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
 
 const MovingVectorBackdrop: React.FC<{ accent: string; secondary: string; seed: number }> = ({
   accent,
@@ -383,8 +445,7 @@ export const AdReel: React.FC<AdReelProps> = ({
       cursorFrame += fCount;
       return { ...sc, from, durFrames: fCount };
     });
-    const lastScene = timeline[timeline.length - 1];
-    const ctaStart = lastScene ? lastScene.from : Math.max(fps * 3, durationInFrames - Math.round(fps * 2.5));
+    const ctaStart = Math.max(fps * 3, durationInFrames - Math.round(fps * 1.6));
 
     return (
       <AbsoluteFill style={{ backgroundColor: "#08080c", fontFamily: "Montserrat, Inter, system-ui, sans-serif" }}>
@@ -399,7 +460,13 @@ export const AdReel: React.FC<AdReelProps> = ({
               </Sequence>
             ) : null}
 
-            {sc.visualMethod === "animated_character_2d" ? (
+            {sc.visualMethod === "ai_scene_frame" ? (
+              sc.clipFile ? (
+                <KenBurnsIllustration srcName={sc.clipFile} label={sc.label || ""} accent={pal.accent} />
+              ) : (
+                <AnimatedCharacter2D emotion={sc.emotion || "confusion"} label={sc.label || ""} accent={pal.accent} secondary={pal.secondary} />
+              )
+            ) : sc.visualMethod === "animated_character_2d" ? (
               <AnimatedCharacter2D
                 emotion={sc.emotion || "confusion"}
                 label={sc.label || ""}
@@ -443,11 +510,11 @@ export const AdReel: React.FC<AdReelProps> = ({
               ) : reactionClips.length > 0 ? (
                 <ChaoticClipScene srcName={reactionClips[idx % reactionClips.length]} whipDir={-1} />
               ) : (
-                <AnimatedCharacter2D emotion={sc.emotion || "frustration"} label={sc.label || ""} accent={pal.accent} secondary={pal.secondary} />
+                <ThreeScene accent={pal.accent} secondary={pal.secondary} />
               )
             ) : (
               pClips.length > 0 ? (
-                <ChaoticClipScene srcName={sc.clipFile || pClips[idx % pClips.length]} whipDir={idx % 2 === 0 ? 1 : -1} clearProduct />
+                <MultiCutProductScene clips={pClips} startIdx={idx} cutSec={1.5} />
               ) : (
                 <ThreeScene accent={pal.accent} secondary={pal.secondary} />
               )

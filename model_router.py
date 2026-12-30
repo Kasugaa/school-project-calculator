@@ -304,25 +304,42 @@ class ModelRouter:
             url = f"https://image.pollinations.ai/prompt/{enc}?width={width}&height={height}&seed={seed}&model=flux&nologo=true"
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-                img_bytes = urllib.request.urlopen(req, timeout=30).read()
-                if len(img_bytes) > 4096:
-                    out_path.write_bytes(img_bytes)
-                    return out_path, "pollinations/flux"
+                img_bytes = urllib.request.urlopen(req, timeout=35).read()
+                is_img = (
+                    img_bytes.startswith(b"\xff\xd8\xff")
+                    or img_bytes.startswith(b"\x89PNG")
+                    or img_bytes.startswith(b"RIFF")
+                )
+                if is_img and len(img_bytes) > 4096:
+                    ext = ".png" if img_bytes.startswith(b"\x89PNG") else ".jpg"
+                    final_out = out_path.with_suffix(ext)
+                    final_out.write_bytes(img_bytes)
+                    return final_out, "pollinations/flux"
             except Exception:
                 pass
 
-        # Deterministic $0 SVG backdrop fallback (zero GPU / zero network required)
+        # Deterministic $0 stylized viewport/story illustration SVG fallback (zero debug text on screen)
         svg_path = out_path.with_suffix(".svg")
-        esc_label = (prompt[:64]).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         svg = (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
-            '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
-            '<stop offset="0%" stop-color="#0b0b12"/><stop offset="100%" stop-color="#1e1b2e"/>'
+            '<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
+            '<stop offset="0%" stop-color="#090a14"/><stop offset="100%" stop-color="#17132b"/>'
             '</linearGradient></defs>'
             f'<rect width="{width}" height="{height}" fill="url(#bg)"/>'
-            f'<circle cx="{int(width*0.25)}" cy="{int(height*0.3)}" r="220" fill="#7c3aed" opacity="0.22"/>'
-            f'<circle cx="{int(width*0.75)}" cy="{int(height*0.7)}" r="260" fill="#f59e0b" opacity="0.14"/>'
-            f'<text x="50%" y="92%" text-anchor="middle" fill="#a1a1aa" font-size="18" font-family="sans-serif">{esc_label}</text>'
+            '<g opacity="0.24" stroke="#6366f1" stroke-width="2">'
+            '<line x1="0" y1="760" x2="720" y2="760"/><line x1="0" y1="900" x2="720" y2="900"/>'
+            '<line x1="180" y1="620" x2="60" y2="1280"/><line x1="540" y1="620" x2="660" y2="1280"/>'
+            '</g>'
+            '<rect x="64" y="250" width="592" height="410" rx="18" fill="#0d111c" stroke="#f59e0b" stroke-width="4"/>'
+            '<rect x="64" y="250" width="592" height="44" rx="12" fill="#181e30"/>'
+            '<circle cx="96" cy="272" r="8" fill="#ef4444"/><circle cx="122" cy="272" r="8" fill="#f59e0b"/><circle cx="148" cy="272" r="8" fill="#22c55e"/>'
+            '<g fill="#64748b" opacity="0.9">'
+            '<circle cx="168" cy="365" r="22"/><rect x="140" y="395" width="56" height="125" rx="16"/>'
+            '<circle cx="263" cy="355" r="22"/><rect x="235" y="385" width="56" height="135" rx="16"/>'
+            '<circle cx="358" cy="360" r="22"/><rect x="330" y="390" width="56" height="130" rx="16"/>'
+            '<circle cx="453" cy="355" r="22"/><rect x="425" y="385" width="56" height="135" rx="16"/>'
+            '<circle cx="548" cy="365" r="22"/><rect x="520" y="395" width="56" height="125" rx="16"/>'
+            '</g>'
             '</svg>'
         )
         svg_path.write_text(svg, encoding="utf-8")
