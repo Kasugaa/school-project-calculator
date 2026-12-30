@@ -42,12 +42,20 @@ VALID_EMOTIONS = (
 )
 
 SCENE_METHODS = (
+    "parallax_25d",
+    "ai_generated_visual",
     "ai_scene_frame",
+    "skeletal_2d_character",
     "animated_character_2d",
+    "sprite_animation_2d",
+    "three_js_3d",
     "three_js_cinematic",
     "psx_horror_crt",
+    "motion_vfx_editorial",
     "kinetic_editorial",
+    "reaction_clip_mp4",
     "reaction_actor",
+    "real_footage_showcase",
     "product_showcase",
 )
 
@@ -226,19 +234,27 @@ def enrich_scene_blueprint(
     product_key: str,
     account_profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Attach explicit rendering method, camera direction, and sonic cue intent per scene."""
+    """Intelligent Visual Director: select diverse multi-method engines by story stage & account niche."""
     prof = account_profile or {}
-    preferred_methods = list(prof.get("visual_identity") or ["animated_character_2d", "three_js_cinematic", "reaction_actor", "product_showcase"])
+    preferred_methods = list(prof.get("visual_identity") or ["parallax_25d", "three_js_3d", "sprite_animation_2d", "real_footage_showcase"])
     is_psx = product_key in {"props", "buildings_50", "buildings_45", "interior", "japanese", "su3yaki"} or "psx_horror_crt" in preferred_methods
 
     beats = list(story.get("beats") or [])
     method_by_stage = {
-        "hook": "psx_horror_crt" if is_psx else "ai_scene_frame",
-        "story_development": "three_js_cinematic",
-        "conflict": "reaction_actor",
-        "desire": "animated_character_2d",
-        "product_reveal": "product_showcase",
-        "cta": "product_showcase",
+        "hook": "parallax_25d" if not is_psx else "three_js_3d",
+        "story_development": "skeletal_2d_character" if not is_psx else "sprite_animation_2d",
+        "conflict": "three_js_3d" if not is_psx else "reaction_clip_mp4",
+        "desire": "motion_vfx_editorial" if not is_psx else "parallax_25d",
+        "product_reveal": "real_footage_showcase",
+        "cta": "real_footage_showcase",
+    }
+    vfx_by_stage = {
+        "hook": "crt_horror" if is_psx else "speed_lines",
+        "story_development": "clean",
+        "conflict": "chromatic_glitch",
+        "desire": "kinetic_mask",
+        "product_reveal": "clean",
+        "cta": "clean",
     }
     sfx_intent_by_stage = {
         "hook": "sub_hit",
@@ -257,16 +273,34 @@ def enrich_scene_blueprint(
         "cta": "lock_center_emphasis",
     }
     scenes: list[dict[str, Any]] = []
+    prev_method = ""
+    fallback_cycle = ["parallax_25d", "three_js_3d", "sprite_animation_2d", "skeletal_2d_character", "motion_vfx_editorial"]
     for idx, b in enumerate(beats):
         stage = str(b.get("stage") or f"beat_{idx+1}")
         words = max(4, len(str(b.get("narration") or "").split()))
         dur_sec = float(b.get("duration_sec") or max(1.8, min(4.6, round(words / 2.7 + 0.5, 2))))
+        chosen_method = (
+            b.get("visual_method") if b.get("visual_method") in SCENE_METHODS
+            else method_by_stage.get(stage, "motion_vfx_editorial")
+        )
+        # Prevent consecutive repetition of non-footage visual methods
+        if chosen_method == prev_method and chosen_method not in {"product_showcase", "real_footage_showcase"}:
+            chosen_method = fallback_cycle[(idx + 1) % len(fallback_cycle)]
+        prev_method = chosen_method
+        three_variant = str(
+            b.get("three_variant")
+            or ("psx_alley" if is_psx else ("glitch_clones" if "conflict" in stage else "prop_turntable"))
+        )
+        vfx_mode = str(b.get("vfx_mode") or vfx_by_stage.get(stage, "clean"))
         scenes.append({
             "scene_index": idx + 1,
             "stage": stage,
             "duration_sec": dur_sec,
             "narrative_purpose": b.get("narrative_purpose") or stage,
-            "visual_method": b.get("visual_method") if b.get("visual_method") in SCENE_METHODS else method_by_stage.get(stage, "kinetic_editorial"),
+            "visual_method": chosen_method,
+            "three_variant": three_variant,
+            "vfx_mode": vfx_mode,
+            "on_screen_text": b.get("on_screen_text") or "",
             "visual_concept": b.get("viewer_sees") or b.get("visual_concept") or story.get("core_premise", ""),
             "characters_and_objects": b.get("characters_and_objects") or story.get("protagonist", "indie dev"),
             "character_actions": b.get("character_actions") or b.get("reaction_gif_action") or "expressive reaction",
@@ -275,7 +309,7 @@ def enrich_scene_blueprint(
             "composition": "9:16_ig_safe_zone",
             "animation_instructions": b.get("animation_instructions") or "gsap_frame_eased_motion",
             "typography": b.get("typography") or "bold_word_synced_highlights",
-            "visual_effects": "crt_scanlines_vignette" if is_psx else "clean_cinematic_grade",
+            "visual_effects": vfx_mode,
             "narration": str(b.get("narration") or "").strip(),
             "reaction_emotion": str(b.get("reaction_emotion") or "confusion").lower(),
             "product_footage_cue": b.get("product_footage_cue") or ("full_showcase" if stage in {"product_reveal", "cta"} else "None"),
@@ -283,7 +317,7 @@ def enrich_scene_blueprint(
             "intended_emotional_reaction": str(b.get("reaction_emotion") or "curiosity").lower(),
             "audio_plan": {
                 "music_direction": prof.get("sonic_direction") or story.get("sonic_identity") or "modern_lofi_phonk",
-                "sfx_intent": sfx_intent_by_stage.get(stage, "whoosh_clean"),
+                "sfx_intent": b.get("sfx_intent") or sfx_intent_by_stage.get(stage, "whoosh_clean"),
                 "duck_music_for_voice": stage != "cta",
             },
         })

@@ -35,6 +35,13 @@ from ad_brain import (  # noqa: E402
     record_used_script,
     save_ad_brain,
 )
+from asset_library import (  # noqa: E402
+    SPRITES_DIR,
+    download_verified_media,
+    ensure_visual_asset_library,
+    normalize_gif_to_mp4,
+    search_openverse_images,
+)
 from model_router import ModelRouter  # noqa: E402
 from music_intelligence import select_approved_local_music  # noqa: E402
 from quality_critic import evaluate_video_quality  # noqa: E402
@@ -973,17 +980,25 @@ def render_video_remotion(
         shutil.rmtree(public_dir, ignore_errors=True)
     public_dir.mkdir(parents=True, exist_ok=True)
 
+    ensure_visual_asset_library()
     staged_clips: list[str] = []
     for idx, src in enumerate(clip_paths[:8]):
-        dest_name = f"clip_{idx:02d}{src.suffix.lower()}"
-        shutil.copy2(src, public_dir / dest_name)
+        norm = normalize_gif_to_mp4(src)
+        dest_name = f"clip_{idx:02d}{norm.suffix.lower()}"
+        shutil.copy2(norm, public_dir / dest_name)
         staged_clips.append(dest_name)
 
     staged_reactions: list[str] = []
     for idx, src in enumerate((reaction_paths or [])[:4]):
-        dest_name = f"react_{idx:02d}{src.suffix.lower()}"
-        shutil.copy2(src, public_dir / dest_name)
+        norm = normalize_gif_to_mp4(src)
+        dest_name = f"react_{idx:02d}{norm.suffix.lower()}"
+        shutil.copy2(norm, public_dir / dest_name)
         staged_reactions.append(dest_name)
+
+    for sp_name in ("dev_chibi_sheet.png", "psx_phantom_sheet.png"):
+        sp_path = SPRITES_DIR / sp_name
+        if sp_path.exists():
+            shutil.copy2(sp_path, public_dir / sp_name)
 
     staged_logos: list[str] = []
     if product_key == "anime":
@@ -1020,15 +1035,16 @@ def render_video_remotion(
     sfx_reveal_name = _stage_intent_sfx("modern_reveal_drop", "sfx_reveal")
     sfx_cta_name = _stage_intent_sfx("clean_pop_confirm", "sfx_cta")
 
+    is_psx_prod = product_key in {"props", "buildings_50", "buildings_45", "interior", "japanese", "su3yaki"}
     remotion_scenes: list[dict[str, Any]] = []
     if scenes:
         router: ModelRouter | None = None
         for s_idx, sc in enumerate(scenes):
             sc_sfx_intent = str(((sc.get("audio_plan") or {}).get("sfx_intent")) or "whoosh_clean")
             sc_sfx_name = _stage_intent_sfx(sc_sfx_intent, f"sc_sfx_{s_idx:02d}")
-            v_method = str(sc.get("visual_method") or "kinetic_editorial")
+            v_method = str(sc.get("visual_method") or "motion_vfx_editorial")
             clip_ref = ""
-            if v_method == "ai_scene_frame":
+            if v_method in {"ai_scene_frame", "ai_generated_visual", "parallax_25d"}:
                 if router is None:
                     router = ModelRouter()
                 visual_desc = str(sc.get("visual_concept") or sc.get("narration") or product_key).strip()
@@ -1040,17 +1056,32 @@ def render_video_remotion(
                     height=1280,
                     seed=100 + s_idx * 17,
                 )
-                print(f"  [ai_scene_frame:{s_idx+1}] generated via {gen_src} -> {generated_path.name}")
+                if gen_src == "local/procedural_svg":
+                    ov_hits = search_openverse_images(visual_desc[:60], limit=2)
+                    for hit in ov_hits:
+                        dl = download_verified_media(hit["url"], public_dir / f"ov_bg_{s_idx:02d}{hit.get('format', '.jpg')}")
+                        if dl:
+                            generated_path, gen_src = dl, "openverse/commercial"
+                            break
+                print(f"  [{v_method}:{s_idx+1}] visual via {gen_src} -> {generated_path.name}")
                 clip_ref = generated_path.name
-            elif v_method == "reaction_actor" and staged_reactions:
+            elif v_method in {"reaction_actor", "reaction_clip_mp4"} and staged_reactions:
                 clip_ref = staged_reactions[s_idx % len(staged_reactions)]
             elif staged_clips:
                 clip_ref = staged_clips[s_idx % len(staged_clips)]
+
+            sprite_file = str(
+                sc.get("sprite_sheet_file")
+                or ("psx_phantom_sheet.png" if is_psx_prod else "dev_chibi_sheet.png")
+            )
             headline = str(sc.get("on_screen_text") or "").strip()
             remotion_scenes.append({
                 "stage": sc.get("stage", f"beat_{s_idx+1}"),
                 "durationSec": float(sc.get("duration_sec") or 2.2),
                 "visualMethod": v_method,
+                "threeVariant": str(sc.get("three_variant") or ("psx_alley" if is_psx_prod else "prop_turntable")),
+                "vfxMode": str(sc.get("vfx_mode") or "clean"),
+                "spriteSheetFile": sprite_file,
                 "emotion": str(sc.get("reaction_emotion") or "confusion"),
                 "label": headline[:36],
                 "clipFile": clip_ref,
@@ -1100,10 +1131,9 @@ def render_video_remotion(
 
 
 def _fetch_context_gifs(queries: list[str], out_dir: Path) -> list[Path]:
-    """Fetch per-beat animated GIF/MP4 clips from GIPHY or Tenor when API keys are set."""
+    """Fetch per-beat animated reaction clips only from active curated APIs when configured (no Tenor)."""
     giphy_key = os.getenv("GIPHY_API_KEY", "").strip()
-    tenor_key = os.getenv("TENOR_API_KEY", "").strip()
-    if not (giphy_key or tenor_key):
+    if not giphy_key:
         return []
     out: list[Path] = []
     for idx, q in enumerate(queries[:3]):
@@ -1111,25 +1141,14 @@ def _fetch_context_gifs(queries: list[str], out_dir: Path) -> list[Path]:
         media_url = ""
         ext = ".mp4"
         try:
-            if giphy_key:
-                api_url = f"https://api.giphy.com/v1/gifs/search?api_key={giphy_key}&q={q_enc}&limit=5&rating=pg-13"
-                data = json.loads(urllib.request.urlopen(api_url, timeout=10).read().decode("utf-8"))
-                items = data.get("data") or []
-                if items:
-                    pick = random.choice(items[:3])
-                    orig = (pick.get("images") or {}).get("original") or {}
-                    media_url = str(orig.get("mp4") or orig.get("url") or "").strip()
-                    ext = ".mp4" if orig.get("mp4") else ".gif"
-            elif tenor_key:
-                api_url = f"https://tenor.googleapis.com/v2/search?key={tenor_key}&q={q_enc}&limit=5&media_filter=mp4,gif"
-                data = json.loads(urllib.request.urlopen(api_url, timeout=10).read().decode("utf-8"))
-                results = data.get("results") or []
-                if results:
-                    pick = random.choice(results[:3])
-                    mf = pick.get("media_formats") or {}
-                    mp4_obj = mf.get("mp4") or mf.get("tinygif") or mf.get("gif") or {}
-                    media_url = str(mp4_obj.get("url") or "").strip()
-                    ext = ".mp4" if "mp4" in mf else ".gif"
+            api_url = f"https://api.giphy.com/v1/gifs/search?api_key={giphy_key}&q={q_enc}&limit=5&rating=pg-13"
+            data = json.loads(urllib.request.urlopen(api_url, timeout=10).read().decode("utf-8"))
+            items = data.get("data") or []
+            if items:
+                pick = random.choice(items[:3])
+                orig = (pick.get("images") or {}).get("original") or {}
+                media_url = str(orig.get("mp4") or orig.get("url") or "").strip()
+                ext = ".mp4" if orig.get("mp4") else ".gif"
             if media_url:
                 dest = out_dir / f"ctx_gif_{idx}{ext}"
                 req = urllib.request.Request(media_url, headers={"User-Agent": "Mozilla/5.0"})

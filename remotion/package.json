@@ -8,6 +8,9 @@
   "dependencies": {
     "@react-three/fiber": "^8.17.10",
     "@remotion/cli": "4.0.234",
+    "@remotion/motion-blur": "^4.0.234",
+    "@remotion/noise": "^4.0.234",
+    "@remotion/shapes": "^4.0.234",
     "@remotion/three": "4.0.234",
     "gsap": "^3.12.5",
     "react": "18.3.1",

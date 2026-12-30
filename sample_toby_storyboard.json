@@ -5,8 +5,8 @@
   "protagonist": "Toby, a sleepless solo dev",
   "setting": "Dark bedroom studio at 4 AM",
   "conflict": "Fifty blank grey mannequins ruin a tragic death cutscene, then clip through the floor.",
-  "narrative_device": "Dramatic irony & quick payoff",
-  "technique": "Visual juxtaposition into fast product showcase",
+  "narrative_device": "Dramatic irony & multi-visual payoff",
+  "technique": "2.5D hook -> sprite dev -> 3D clone glitch -> multi-cut product showcase",
   "hook_mechanism": "50 blank mannequins staring at a death scene at 4 AM.",
   "product_integration": "Rapid showcase of 150+ expressive rigged characters for Blender & Unity.",
   "ending": "The crowd reacts naturally and viewers comment ANIME for the link.",
@@ -16,50 +16,51 @@
   "beats": [
     {
       "stage": "hook",
-      "visual_method": "ai_scene_frame",
+      "visual_method": "parallax_25d",
+      "vfx_mode": "speed_lines",
       "on_screen_text": "4 AM CUTSCENE FAIL",
-      "narration": "It's 4 AM, and fifty blank grey statues ruined Toby's emotional cutscene.",
+      "narration": "Four AM, and fifty blank clones ruined Toby's finale.",
       "reaction_emotion": "frustration",
-      "viewer_sees": "Stylized anime game dev dark room at 4 AM glowing blue monitor with fifty creepy identical grey mannequins",
-      "reaction_gif_action": "Head in hands frustration",
-      "camera_composition": "Slow push zoom toward glowing monitor",
-      "product_footage_cue": "None",
-      "transition_to_next": "Glitch cut"
+      "viewer_sees": "dark neon anime game dev workspace glowing monitor late night",
+      "transition_to_next": "Pixel cut"
+    },
+    {
+      "stage": "story_development",
+      "visual_method": "sprite_animation_2d",
+      "on_screen_text": "STILL HALF ASLEEP",
+      "narration": "Half asleep, he hits randomize.",
+      "reaction_emotion": "confusion",
+      "viewer_sees": "Pixel sprite dev chugging coffee at desk",
+      "transition_to_next": "Glitch snap"
     },
     {
       "stage": "conflict",
-      "visual_method": "three_js_cinematic",
-      "on_screen_text": "50 CLONES GLITCHED OUT",
-      "narration": "He clicks randomize, and every clone clips straight through the floor.",
-      "reaction_emotion": "confusion",
-      "viewer_sees": "Spinning wireframe 3D cubes exploding through a broken floor grid",
-      "reaction_gif_action": "Wide-eyed shock",
-      "camera_composition": "Fast orbital shake",
-      "product_footage_cue": "None",
+      "visual_method": "three_js_3d",
+      "three_variant": "glitch_clones",
+      "vfx_mode": "chromatic_glitch",
+      "on_screen_text": "CORRUPTED CROWD BUG",
+      "narration": "Every grey mannequin clips straight through the floor.",
+      "reaction_emotion": "frustration",
+      "viewer_sees": "12 blank 3D mannequins tumbling through a glowing wireframe floor grid",
       "transition_to_next": "Sub bass drop"
     },
     {
-      "stage": "product_reveal",
-      "visual_method": "product_showcase",
-      "narration": "So he drops in over one hundred fifty expressive rigged characters made for Blender and Unity.",
-      "reaction_emotion": "relief",
-      "viewer_sees": "Fast-paced montage of distinct rigged 3D anime characters posing, gesturing, and acting",
-      "reaction_gif_action": "Relief exhale",
-      "camera_composition": "1.5s rapid showcase cuts across multiple clips",
-      "product_footage_cue": "Full multi-clip showcase of 150+ rigged anime characters",
+      "stage": "desire",
+      "visual_method": "skeletal_2d_character",
+      "on_screen_text": "REAL EMOTION NEEDED",
+      "narration": "He needs real expressive characters fast.",
+      "reaction_emotion": "realization",
+      "viewer_sees": "Articulated 2D dev character snapping fingers in realization",
       "transition_to_next": "Whip pan"
     },
     {
-      "stage": "cta",
-      "visual_method": "product_showcase",
-      "narration": "Zero manual rigging. Instant life. Comment ANIME for the link.",
+      "stage": "product_reveal",
+      "visual_method": "real_footage_showcase",
+      "narration": "One drop adds one hundred fifty rigged anime characters for Blender and Unity. Comment ANIME.",
       "reaction_emotion": "proud",
-      "viewer_sees": "Expressive 3D character showcase ending cleanly on Comment ANIME card",
-      "reaction_gif_action": "Satisfied nod",
-      "camera_composition": "Locked product frame into clean CTA",
-      "product_footage_cue": "Showcase clip into clean Comment ANIME card",
+      "viewer_sees": "Fast 1.5s multi-clip showcase of 150+ expressive rigged characters into Comment ANIME",
       "transition_to_next": "End"
     }
   ],
-  "full_script": "It's 4 AM, and fifty blank grey statues ruined Toby's emotional cutscene. He clicks randomize, and every clone clips straight through the floor. So he drops in over one hundred fifty expressive rigged characters made for Blender and Unity. Zero manual rigging. Instant life. Comment ANIME for the link."
+  "full_script": "Four AM, and fifty blank clones ruined Toby's finale. Half asleep, he hits randomize. Every grey mannequin clips straight through the floor. He needs real expressive characters fast. One drop adds one hundred fifty rigged anime characters for Blender and Unity. Comment ANIME."
 }

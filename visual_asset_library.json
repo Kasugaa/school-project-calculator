@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-30",
+  "policies": {
+    "no_discontinued_apis": true,
+    "no_unauthorized_scraping": true,
+    "no_api_key_sources": [
+      "openverse_api",
+      "wikimedia_commons_api",
+      "aihorde_anonymous"
+    ],
+    "commercial_filter_required": true
+  },
+  "assets": [
+    {
+      "id": "sprite_dev_chibi",
+      "category": "characters_sprites",
+      "path": "ad_studio/assets/sprites/dev_chibi_sheet.png",
+      "source": "ad_studio_procedural_pixel_sprite",
+      "license": "CC0-1.0",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "png_spritesheet_4x128",
+      "tags": [
+        "anime",
+        "indie_dev",
+        "character",
+        "coffee",
+        "coding",
+        "comedy"
+      ],
+      "mood": "relatable_chaos",
+      "account_relevance": [
+        "kasujin",
+        "kasuga",
+        "su3yaki"
+      ],
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "sprite_psx_phantom",
+      "category": "characters_sprites",
+      "path": "ad_studio/assets/sprites/psx_phantom_sheet.png",
+      "source": "ad_studio_procedural_pixel_sprite",
+      "license": "CC0-1.0",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "png_spritesheet_4x128",
+      "tags": [
+        "psx",
+        "horror",
+        "phantom",
+        "retro",
+        "suspense"
+      ],
+      "mood": "eerie_horror",
+      "account_relevance": [
+        "kasuga",
+        "su3yaki"
+      ],
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "rig_skeletal_indie_dev",
+      "category": "characters_sprites",
+      "path": "ad_studio/remotion/src/AnimatedCharacter2D.tsx",
+      "source": "ad_studio_hierarchical_skeletal_rig",
+      "license": "MIT",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "tsx_skeletal_fk",
+      "tags": [
+        "character",
+        "skeletal",
+        "frustration",
+        "relief",
+        "proud",
+        "realization"
+      ],
+      "mood": "expressive",
+      "account_relevance": [
+        "kasujin",
+        "kasuga",
+        "su3yaki"
+      ],
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "3d_glitch_clones_diorama",
+      "category": "three_d_assets",
+      "path": "ad_studio/remotion/src/ThreeScene.tsx#glitch_clones",
+      "source": "ad_studio_threejs_procedural",
+      "license": "MIT",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "threejs_webgl_scene",
+      "tags": [
+        "clones",
+        "bug",
+        "glitch",
+        "3d",
+        "anime",
+        "rigging"
+      ],
+      "mood": "chaotic_comedic",
+      "account_relevance": [
+        "kasujin"
+      ],
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "3d_psx_alley_diorama",
+      "category": "three_d_assets",
+      "path": "ad_studio/remotion/src/ThreeScene.tsx#psx_alley",
+      "source": "ad_studio_threejs_procedural",
+      "license": "MIT",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "threejs_webgl_scene",
+      "tags": [
+        "psx",
+        "horror",
+        "buildings",
+        "alley",
+        "retro",
+        "1998"
+      ],
+      "mood": "dark_suspense",
+      "account_relevance": [
+        "kasuga",
+        "su3yaki"
+      ],
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "3d_prop_turntable_diorama",
+      "category": "three_d_assets",
+      "path": "ad_studio/remotion/src/ThreeScene.tsx#prop_turntable",
+      "source": "ad_studio_threejs_procedural",
+      "license": "MIT",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "threejs_webgl_scene",
+      "tags": [
+        "props",
+        "turntable",
+        "3d",
+        "showcase",
+        "modular"
+      ],
+      "mood": "clean_showcase",
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "env_25d_parallax_depth",
+      "category": "images_backgrounds",
+      "path": "ad_studio/remotion/src/Parallax25DScene.tsx",
+      "source": "ad_studio_25d_depth_compositor",
+      "license": "MIT",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "remotion_25d_css3d",
+      "tags": [
+        "2.5d",
+        "parallax",
+        "depth",
+        "fog",
+        "atmosphere",
+        "cinematic"
+      ],
+      "mood": "cinematic",
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "owned_drive_footage_bundles",
+      "category": "stock_footage",
+      "path": "RAW_CLIPS_FOLDER_ID (Google Drive) + itch.io Owned Previews",
+      "source": "user_owned_product_assets",
+      "license": "owned_commercial",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "mp4_gif_png",
+      "tags": [
+        "product",
+        "proof",
+        "blender",
+        "unity",
+        "psx",
+        "anime",
+        "buildings",
+        "props"
+      ],
+      "mood": "product_proof",
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "curated_drive_reactions",
+      "category": "gifs_reactions",
+      "path": "RAW_CLIPS_FOLDER_ID/Reactions (normalized GIF->MP4)",
+      "source": "user_curated_drive_reactions",
+      "license": "curated_fair_use_or_permitted",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "mp4_from_gif",
+      "tags": [
+        "reaction",
+        "meme",
+        "shock",
+        "frustration",
+        "relief"
+      ],
+      "mood": "comedic_reaction",
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "verification_date": "2026-12-30"
+    },
+    {
+      "id": "vfx_chromatic_motion_pack",
+      "category": "visual_effects",
+      "path": "ad_studio/remotion/src/MotionVFXLayer.tsx",
+      "source": "ad_studio_remotion_noise_shapes_vfx",
+      "license": "MIT",
+      "commercial_permission": true,
+      "attribution_required": false,
+      "format": "tsx_noise_shapes_shader",
+      "tags": [
+        "vfx",
+        "speed_lines",
+        "chromatic_glitch",
+        "crt",
+        "particles",
+        "kinetic"
+      ],
+      "mood": "high_energy",
+      "account_relevance": [
+        "kasuga",
+        "kasujin",
+        "su3yaki"
+      ],
+      "verification_date": "2026-12-30"
+    }
+  ]
+}

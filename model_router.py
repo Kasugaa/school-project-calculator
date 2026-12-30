@@ -296,25 +296,127 @@ class ModelRouter:
         height: int = 1280,
         seed: int = 42,
         allow_network: bool = True,
+        style_reference: str = "",
     ) -> tuple[Path, str]:
-        """Generate an image via free Pollinations FLUX tier or deterministic procedural SVG fallback."""
+        """Generate/fetch scene visual via $0 cascade (Cloudflare AI -> Pollinations -> AI Horde -> Openverse -> procedural SVG)."""
         out_path.parent.mkdir(parents=True, exist_ok=True)
+        styled_prompt = f"{prompt}, {style_reference}".strip(", ") if style_reference else prompt
+
+        def _is_valid_img(raw: bytes) -> str:
+            if raw.startswith(b"\xff\xd8\xff"):
+                return ".jpg"
+            if raw.startswith(b"\x89PNG"):
+                return ".png"
+            if raw.startswith(b"RIFF") and b"WEBP" in raw[:16]:
+                return ".webp"
+            return ""
+
         if allow_network:
-            enc = urllib.parse.quote(prompt[:400])
-            url = f"https://image.pollinations.ai/prompt/{enc}?width={width}&height={height}&seed={seed}&model=flux&nologo=true"
+            # 1) Cloudflare Workers AI free tier (10k Neurons/day, FLUX.1-schnell)
+            cf_acct = os.getenv("CF_ACCOUNT_ID", "").strip()
+            cf_tok = os.getenv("CF_API_TOKEN", "").strip()
+            if cf_acct and cf_tok:
+                try:
+                    cf_url = f"https://api.cloudflare.com/client/v4/accounts/{cf_acct}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+                    req = urllib.request.Request(
+                        cf_url,
+                        data=json.dumps({"prompt": styled_prompt[:450], "num_steps": 4}).encode("utf-8"),
+                        headers={"Authorization": f"Bearer {cf_tok}", "Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    raw = urllib.request.urlopen(req, timeout=25).read()
+                    ext = _is_valid_img(raw)
+                    if ext and len(raw) > 4096:
+                        dest = out_path.with_suffix(ext)
+                        dest.write_bytes(raw)
+                        return dest, "cloudflare/@cf/flux-1-schnell"
+                    try:
+                        j = json.loads(raw.decode("utf-8"))
+                        b64 = ((j.get("result") or {}).get("image")) or ""
+                        if b64:
+                            img_bytes = base64.b64decode(b64)
+                            ext = _is_valid_img(img_bytes)
+                            if ext and len(img_bytes) > 4096:
+                                dest = out_path.with_suffix(ext)
+                                dest.write_bytes(img_bytes)
+                                return dest, "cloudflare/@cf/flux-1-schnell"
+                    except Exception:
+                        pass
+                except Exception:
+                    pass
+
+            # 2) Pollinations (gen.pollinations.ai if keyed, else image.pollinations.ai)
+            plln_key = os.getenv("POLLINATIONS_API_KEY", "").strip()
+            enc = urllib.parse.quote(styled_prompt[:380])
+            urls = (
+                [f"https://gen.pollinations.ai/image/{enc}?width={width}&height={height}&seed={seed}&model=flux&nologo=true"]
+                if plln_key else
+                [f"https://image.pollinations.ai/prompt/{enc}?width={width}&height={height}&seed={seed}&model=flux&nologo=true"]
+            )
+            for u in urls:
+                try:
+                    hdrs = {"User-Agent": "Mozilla/5.0"}
+                    if plln_key:
+                        hdrs["Authorization"] = f"Bearer {plln_key}"
+                    raw = urllib.request.urlopen(urllib.request.Request(u, headers=hdrs), timeout=18).read()
+                    ext = _is_valid_img(raw)
+                    if ext and len(raw) > 4096:
+                        dest = out_path.with_suffix(ext)
+                        dest.write_bytes(raw)
+                        return dest, "pollinations/flux"
+                except Exception:
+                    pass
+
+            # 3) AI Horde / Stable Horde (100% free open-source distributed grid; anonymous key 0000000000)
+            horde_key = os.getenv("AI_HORDE_API_KEY", "0000000000").strip() or "0000000000"
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-                img_bytes = urllib.request.urlopen(req, timeout=35).read()
-                is_img = (
-                    img_bytes.startswith(b"\xff\xd8\xff")
-                    or img_bytes.startswith(b"\x89PNG")
-                    or img_bytes.startswith(b"RIFF")
+                h_headers = {
+                    "apikey": horde_key,
+                    "Content-Type": "application/json",
+                    "Client-Agent": "KasugaCreativeStudio:1.0:cloud",
+                }
+                hw = 512
+                hh = 896 if height > width else 512
+                payload = {
+                    "prompt": styled_prompt[:400],
+                    "params": {"width": hw, "height": hh, "steps": 18, "n": 1, "seed": str(seed)},
+                    "nsfw": False,
+                    "censor_nsfw": True,
+                }
+                req = urllib.request.Request(
+                    "https://aihorde.net/api/v2/generate/async",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers=h_headers,
+                    method="POST",
                 )
-                if is_img and len(img_bytes) > 4096:
-                    ext = ".png" if img_bytes.startswith(b"\x89PNG") else ".jpg"
-                    final_out = out_path.with_suffix(ext)
-                    final_out.write_bytes(img_bytes)
-                    return final_out, "pollinations/flux"
+                job = json.loads(urllib.request.urlopen(req, timeout=12).read().decode("utf-8"))
+                job_id = str(job.get("id") or "")
+                if job_id:
+                    deadline = time.time() + 28.0
+                    while time.time() < deadline:
+                        time.sleep(3.0)
+                        chk = json.loads(urllib.request.urlopen(
+                            urllib.request.Request(f"https://aihorde.net/api/v2/generate/check/{job_id}", headers=h_headers),
+                            timeout=10,
+                        ).read().decode("utf-8"))
+                        if chk.get("done"):
+                            stat = json.loads(urllib.request.urlopen(
+                                urllib.request.Request(f"https://aihorde.net/api/v2/generate/status/{job_id}", headers=h_headers),
+                                timeout=12,
+                            ).read().decode("utf-8"))
+                            gens = stat.get("generations") or []
+                            if gens and not gens[0].get("censored") and gens[0].get("img"):
+                                img_url = str(gens[0]["img"])
+                                if img_url.startswith("http"):
+                                    raw = urllib.request.urlopen(urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read()
+                                else:
+                                    raw = base64.b64decode(img_url)
+                                ext = _is_valid_img(raw)
+                                if ext and len(raw) > 4096:
+                                    dest = out_path.with_suffix(ext)
+                                    dest.write_bytes(raw)
+                                    return dest, f"aihorde/{gens[0].get('model', 'sd')}"
+                            break
             except Exception:
                 pass
 
