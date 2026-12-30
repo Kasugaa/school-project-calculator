@@ -168,3 +168,38 @@ def evaluate_video_quality(
         "technical": tech,
         "creative": creative,
     }
+
+
+def inspect_continuity_quality(continuity_result: dict[str, Any]) -> dict[str, Any]:
+    """Audit sequence-level continuity: coverage ratio, sequence score, and jump-cut warnings."""
+    match_rep = continuity_result.get("match_report") or {}
+    edited = continuity_result.get("edited_shots") or []
+    score = float(match_rep.get("continuity_score") or 0.0)
+    cov = float(match_rep.get("coverage_ratio") or 0.0)
+    missing = list(match_rep.get("missing_coverage") or [])
+    warnings: list[str] = []
+    if cov < 0.6:
+        warnings.append(f"low_footage_coverage:{cov:.2f}")
+    if score < 52.0:
+        warnings.append(f"weak_continuity_score:{score:.1f}")
+    # Check brightness consistency post-adjustment
+    b_vals = [
+        float((s.get("asset") or {}).get("brightness") or 0.5) + float((s.get("evaluation") or {}).get("transforms", {}).get("brightness_adj") or 0.0)
+        for s in (match_rep.get("sequence") or [])
+        if s.get("asset")
+    ]
+    max_jump = max((abs(b_vals[i] - b_vals[i - 1]) for i in range(1, len(b_vals))), default=0.0)
+    if max_jump > 0.35:
+        warnings.append(f"post_grade_brightness_jump:{max_jump:.2f}")
+
+    passed = bool(cov >= 0.6 and score >= 52.0 and max_jump <= 0.35 and len(edited) > 0)
+    return {
+        "continuity_passed": passed,
+        "continuity_score": score,
+        "coverage_ratio": cov,
+        "missing_shots_count": len(missing),
+        "missing_coverage": missing,
+        "max_brightness_jump": round(max_jump, 3),
+        "attributions": list(match_rep.get("attributions") or []),
+        "warnings": warnings,
+    }

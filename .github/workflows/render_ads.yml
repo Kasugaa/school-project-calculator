@@ -54,6 +54,9 @@ jobs:
           RAW_CLIPS_FOLDER_ID: ${{ secrets.RAW_CLIPS_FOLDER_ID }}
           MUSIC_FOLDER_ID: ${{ secrets.MUSIC_FOLDER_ID }}
           OUTPUT_DRIVE_FOLDER_ID: ${{ secrets.OUTPUT_DRIVE_FOLDER_ID }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
         run: |
           ARGS=(--product "${{ inputs.product || 'priority' }}" --out-dir out_ads --renderer remotion)
           if [ "${{ inputs.dry_run }}" = "true" ]; then

@@ -42,9 +42,10 @@ from asset_library import (  # noqa: E402
     normalize_gif_to_mp4,
     search_openverse_images,
 )
+from continuity_editor import run_automated_scene_workflow  # noqa: E402
 from model_router import ModelRouter  # noqa: E402
 from music_intelligence import select_approved_local_music  # noqa: E402
-from quality_critic import evaluate_video_quality  # noqa: E402
+from quality_critic import evaluate_video_quality, inspect_continuity_quality  # noqa: E402
 from sonic_intelligence import (  # noqa: E402
     master_background_music,
     master_voice_audio,
@@ -1044,7 +1045,39 @@ def render_video_remotion(
             sc_sfx_name = _stage_intent_sfx(sc_sfx_intent, f"sc_sfx_{s_idx:02d}")
             v_method = str(sc.get("visual_method") or "motion_vfx_editorial")
             clip_ref = ""
-            if v_method in {"ai_scene_frame", "ai_generated_visual", "parallax_25d"}:
+            continuity_clips: list[dict[str, Any]] = []
+            if v_method == "continuity_sequence":
+                cont_res = run_automated_scene_workflow(
+                    narration=str(sc.get("narration") or sc.get("visual_concept") or ""),
+                    work_dir=public_dir / f"cont_work_{s_idx:02d}",
+                    setting=str(sc.get("background_environment") or ""),
+                    protagonist=str(sc.get("characters_and_objects") or ""),
+                    target_duration_sec=float(sc.get("duration_sec") or 6.0),
+                    explicit_shots=sc.get("explicit_shots"),
+                    allow_network=(os.getenv("CONTINUITY_OFFLINE", "").strip() != "1"),
+                )
+                cq = inspect_continuity_quality(cont_res)
+                print(
+                    f"  [continuity_sequence:{s_idx+1}] score={cq['continuity_score']} "
+                    f"coverage={cq['coverage_ratio']} passed={cq['continuity_passed']} "
+                    f"missing={len(cq['missing_coverage'])}"
+                )
+                for ed in (cont_res.get("edited_shots") or []):
+                    print(
+                        f"    shot#{ed['shot_index']} [{ed['shot_type']}] status={ed['coverage_status']} "
+                        f"src={ed.get('source')} hflip={ed.get('hflip_applied')} score={ed.get('continuity_score')}"
+                    )
+                for c_idx, ed in enumerate(cont_res.get("edited_shots") or []):
+                    src_ed = Path(str(ed["clip_path"]))
+                    if src_ed.exists():
+                        dest_c = f"cont_{s_idx:02d}_{c_idx:02d}{src_ed.suffix.lower()}"
+                        shutil.copy2(src_ed, public_dir / dest_c)
+                        continuity_clips.append({
+                            "clipFile": dest_c,
+                            "durationSec": float(ed.get("duration_sec") or 1.8),
+                            "shotType": str(ed.get("shot_type") or ""),
+                        })
+            elif v_method in {"ai_scene_frame", "ai_generated_visual", "parallax_25d"}:
                 if router is None:
                     router = ModelRouter()
                 visual_desc = str(sc.get("visual_concept") or sc.get("narration") or product_key).strip()
@@ -1085,6 +1118,7 @@ def render_video_remotion(
                 "emotion": str(sc.get("reaction_emotion") or "confusion"),
                 "label": headline[:36],
                 "clipFile": clip_ref,
+                "continuityClips": continuity_clips,
                 "sfxFile": sc_sfx_name,
             })
 
@@ -1284,7 +1318,8 @@ def main() -> int:
             out_mp4 = out_dir / f"{stem}.mp4"
             meta_json = out_dir / f"{stem}.json"
 
-            if not clips:
+            has_continuity = any(str(s.get("visual_method") or "") == "continuity_sequence" for s in (scene_list or []))
+            if not clips and not has_continuity:
                 print(f"[ad_studio:{pkey}] No raw clips found (set --clips-dir or RAW_CLIPS_FOLDER_ID); skipping render.")
                 meta_json.write_text(json.dumps({
                     "product": pkey, "angle": angle, "voice": voice, "script": script, "rendered": False,

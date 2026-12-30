@@ -42,6 +42,7 @@ VALID_EMOTIONS = (
 )
 
 SCENE_METHODS = (
+    "continuity_sequence",
     "parallax_25d",
     "ai_generated_visual",
     "ai_scene_frame",

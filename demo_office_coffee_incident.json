@@ -1,0 +1,29 @@
+{
+  "core_premise": "An exhausted developer at an indoor night desk reaches for coffee, glances at a messy floor, and switches to 50+ pre-built PSX interior rooms.",
+  "target_buyer": "Solo Horror / Indie Dev",
+  "buyer_motivation": "Filling empty indoor offices and hallways without modeling walls manually",
+  "protagonist": "Developer at glowing indoor desk",
+  "setting": "Dark indoor office desk at night",
+  "layout_style": "storyboard_director",
+  "product": "interior",
+  "cta_keyword": "INTERIOR",
+  "beats": [
+    {
+      "stage": "story_continuity",
+      "visual_method": "continuity_sequence",
+      "narration": "Sitting at a glowing indoor office desk at midnight, a developer reaches for his coffee mug and spots an empty room.",
+      "background_environment": "dark indoor office desk midnight",
+      "characters_and_objects": "developer, coffee, mug, desk",
+      "reaction_emotion": "frustration",
+      "sfx_intent": "horror_tension_riser"
+    },
+    {
+      "stage": "product_reveal",
+      "visual_method": "real_footage_showcase",
+      "narration": "Snap in ready-made PSX interiors in minutes. Comment INTERIOR.",
+      "reaction_emotion": "relief",
+      "sfx_intent": "modern_reveal_drop"
+    }
+  ],
+  "full_script": "Sitting at a glowing indoor office desk at midnight, a developer reaches for his coffee mug and spots an empty room. Snap in ready-made PSX interiors in minutes. Comment INTERIOR."
+}

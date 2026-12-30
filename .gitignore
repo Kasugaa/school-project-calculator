@@ -6,4 +6,8 @@ out_ads/
 models/
 music/
 .cache/
+footage_library/**/*.mp4
+footage_library/**/*.webm
+footage_library/**/*.mov
+footage_library/**/*.mkv
 

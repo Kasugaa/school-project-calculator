@@ -1,0 +1,30 @@
+{
+  "core_premise": "A man walks down a city street, spots a duck beside the curb, reacts in surprise, and watches the duck waddle along before transitioning cleanly to modular PSX street props.",
+  "target_buyer": "Indie Game Developer",
+  "buyer_motivation": "Bringing street scenes and props to life with cohesive storytelling",
+  "protagonist": "Man walking outdoors",
+  "setting": "Daytime urban sidewalk street",
+  "layout_style": "storyboard_director",
+  "product": "props",
+  "cta_keyword": "PROPS",
+  "beats": [
+    {
+      "stage": "story_continuity",
+      "visual_method": "continuity_sequence",
+      "narration": "A man walks down a sunny street, notices a duck sitting beside the curb, pauses in surprise, and watches the duck waddle on.",
+      "background_environment": "outdoor sunny urban sidewalk street",
+      "characters_and_objects": "man, duck, sidewalk",
+      "reaction_emotion": "confusion",
+      "sfx_intent": "whoosh_clean"
+    },
+    {
+      "stage": "product_reveal",
+      "visual_method": "three_js_3d",
+      "three_variant": "prop_turntable",
+      "narration": "Build believable city streets fast with one hundred seventy modular props. Comment PROPS.",
+      "reaction_emotion": "proud",
+      "sfx_intent": "modern_reveal_drop"
+    }
+  ],
+  "full_script": "A man walks down a sunny street, notices a duck sitting beside the curb, pauses in surprise, and watches the duck waddle on. Build believable city streets fast with one hundred seventy modular props. Comment PROPS."
+}

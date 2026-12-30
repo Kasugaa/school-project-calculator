@@ -22,10 +22,17 @@ export interface WordTiming {
   end: number;
 }
 
+export interface ContinuityShotSpec {
+  clipFile: string;
+  durationSec: number;
+  shotType?: string;
+}
+
 export interface SceneSpec {
   stage: string;
   durationSec: number;
   visualMethod:
+    | "continuity_sequence"
     | "parallax_25d"
     | "three_js_3d"
     | "three_js_cinematic"
@@ -44,6 +51,7 @@ export interface SceneSpec {
   emotion?: EmotionState;
   label?: string;
   clipFile?: string;
+  continuityClips?: ContinuityShotSpec[];
   spriteSheetFile?: string;
   threeVariant?: ThreeSceneVariant;
   vfxMode?: VFXMode;
@@ -481,7 +489,29 @@ export const AdReel: React.FC<AdReelProps> = ({
               </Sequence>
             ) : null}
 
-            {sc.visualMethod === "parallax_25d" ? (
+            {sc.visualMethod === "continuity_sequence" && sc.continuityClips && sc.continuityClips.length > 0 ? (() => {
+              const totalSubSec = Math.max(0.5, sc.continuityClips.reduce((acc, c) => acc + (c.durationSec || 1.5), 0));
+              let subCur = 0;
+              return (
+                <AbsoluteFill style={{ backgroundColor: "#06070c" }}>
+                  {sc.continuityClips.map((cc, ci) => {
+                    const cFrames = ci === sc.continuityClips!.length - 1
+                      ? Math.max(10, sc.durFrames - subCur)
+                      : Math.max(10, Math.round(((cc.durationSec || 1.5) / totalSubSec) * sc.durFrames));
+                    const cFrom = subCur;
+                    subCur += cFrames;
+                    const MediaEl = isVideoExt(cc.clipFile) ? OffthreadVideo : Img;
+                    return (
+                      <Sequence key={`cs-${idx}-${ci}`} from={cFrom} durationInFrames={cFrames}>
+                        <AbsoluteFill>
+                          <MediaEl src={staticFile(cc.clipFile)} style={{ width: "100%", height: "100%", objectFit: "cover" }} muted />
+                        </AbsoluteFill>
+                      </Sequence>
+                    );
+                  })}
+                </AbsoluteFill>
+              );
+            })() : sc.visualMethod === "parallax_25d" ? (
               <Parallax25DScene
                 bgSrcName={sc.clipFile || ""}
                 label={sc.label || ""}
