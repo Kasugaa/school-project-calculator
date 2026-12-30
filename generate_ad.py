@@ -1039,6 +1039,19 @@ def _fetch_context_gifs(queries: list[str], out_dir: Path) -> list[Path]:
     return out
 
 
+def _get_or_create_drive_subfolder(drive: Any, parent_id: str, name: str) -> str:
+    q = f"'{parent_id}' in parents and name = '{name}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+    res = drive.files().list(q=q, fields="files(id)", pageSize=1).execute()
+    files = res.get("files") or []
+    if files:
+        return str(files[0]["id"])
+    created = drive.files().create(
+        body={"name": name, "mimeType": "application/vnd.google-apps.folder", "parents": [parent_id]},
+        fields="id",
+    ).execute()
+    return str(created.get("id") or parent_id)
+
+
 def _upload_to_drive(drive: Any, folder_id: str, file_path: Path, mime_type: str) -> str:
     from googleapiclient.http import MediaFileUpload
 
@@ -1210,10 +1223,15 @@ def main() -> int:
             }, indent=2), encoding="utf-8")
             print(f"[ad_studio:{pkey}] Rendered -> {out_mp4}")
 
-            if drive and out_folder and not args.dry_run:
+            if drive and out_folder:
                 try:
-                    fid = _upload_to_drive(drive, out_folder, out_mp4, "video/mp4")
-                    print(f"[ad_studio:{pkey}] Uploaded to Drive -> {fid}")
+                    target_folder = (
+                        _get_or_create_drive_subfolder(drive, out_folder, "dry_run")
+                        if args.dry_run
+                        else out_folder
+                    )
+                    fid = _upload_to_drive(drive, target_folder, out_mp4, "video/mp4")
+                    print(f"[ad_studio:{pkey}] Uploaded to Drive ({'dry_run' if args.dry_run else 'live'}) -> {fid}")
                 except Exception as exc:
                     print(f"[ad_studio:{pkey}] Drive upload skipped/failed (still saved as artifact): {exc}")
     return 0
